@@ -30,14 +30,19 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    ```
 3. **Get three things ready.**
    - An AWS profile that can use EC2 in eu-north-1.
-   - An S3 bucket for Terraform's state: eu-north-1, versioned, private.
+   - An S3 bucket for Terraform's state: you create it in step 5 (`make state-bucket`).
    - A Cloudflare token with Zone:Read and DNS:Edit on the zone. Terraform uses it to create the DNS name.
 4. **Write your settings.** `local.mk` is git-ignored. `local.mk.example` explains each line.
    ```bash
    cp local.mk.example local.mk
    ```
-   Set `AWS_PROFILE`, `TF_STATE_BUCKET` and `CLOUDFLARE_API_TOKEN`.
-5. **Initialize.** It connects Terraform to your bucket and creates the two workspaces.
+   Set `AWS_PROFILE` and `CLOUDFLARE_API_TOKEN`. `TF_STATE_BUCKET` comes next.
+5. **Create the state bucket (once).** It is private, versioned, and named `infra101-tfstate-<account id>`. Running it again is safe.
+   ```bash
+   make state-bucket
+   ```
+   **You should see:** `Created bucket infra101-tfstate-...` and `Set TF_STATE_BUCKET=infra101-tfstate-... in local.mk`. Put that name in `local.mk`.
+6. **Initialize.** It connects Terraform to your bucket and creates the two workspaces.
    ```bash
    make init
    ```

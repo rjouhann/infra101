@@ -8,7 +8,7 @@
 - This step is **Day 0: provision**. You create the server but do not configure it. Configuration is Day 1 ([03 Ansible](03-ansible.md)). So you stop after `make up`, and the web server does not answer yet.
 
 ## Steps
-1. **Initialize.** Terraform downloads its providers and connects to the S3 state bucket.
+1. **Initialize.** Terraform downloads its providers and connects to the S3 state bucket. Each project or team usually has its own state bucket, versioned and private.
    ```bash
    make init
    ```
@@ -33,7 +33,7 @@
    ```bash
    cd terraform && TF_WORKSPACE=staging terraform state list; cd ..
    ```
-   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `infra101/env/staging/`.
+   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `env/staging/`.
 6. **Plan again.** Reality now matches the code.
    ```bash
    make plan ENV=staging

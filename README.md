@@ -29,11 +29,12 @@ brew install opentofu                                  # optional: BIN=tofu
 brew install --cask docker                             # optional: local Vault
 ```
 
-You also need an AWS profile, an S3 state bucket (eu-north-1, versioned, private) and a Cloudflare API token
-(see [Settings](#settings)). Puppet, Chef, Helm and Argo CD run on the instance, so nothing else is installed locally.
+You also need an AWS profile and a Cloudflare API token (see [Settings](#settings)). `make state-bucket` creates the
+S3 state bucket. Puppet, Chef, Helm and Argo CD run on the instance, so nothing else is installed locally.
 
 ```bash
 cp local.mk.example local.mk     # then fill it in
+make state-bucket                # once: creates infra101-tfstate-<account id>, put its name in local.mk
 make init                        # once: S3 backend, staging and prod workspaces
 make deploy ENV=staging          # Terraform apply, then Ansible
 make url ENV=staging             # prints http://staging.demo.rjouhann.net
@@ -135,11 +136,11 @@ Cloudflare token. The Makefile exports `AWS_PROFILE` and `CLOUDFLARE_API_TOKEN` 
 
 ## State
 
-State is remote, in an S3 bucket you create once (eu-north-1, versioned, private), with S3 lockfile locking
+State is remote, in an S3 bucket you create once with `make state-bucket` (eu-north-1, versioned, private), with S3 lockfile locking
 (Terraform 1.10 or newer). `make init` passes the bucket name from `local.mk`. Keys:
 
-- Terraform: `infra101/env/<env>/infra101/terraform.tfstate`
-- OpenTofu (`BIN=tofu`): the same under `infra101/tofu-env/`, so the tools never share state.
+- Terraform: `env/<env>/terraform.tfstate`
+- OpenTofu (`BIN=tofu`): the same under `tofu-env/`, so the tools never share state.
 
 A CI runner can stay in the default workspace and set `environment`, `deployment`, `ssh_public_key` and
 `write_local_files=false` instead (see `terraform/variables.tf`). The generated private key is also in the state

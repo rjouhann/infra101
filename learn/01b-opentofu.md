@@ -37,7 +37,7 @@
    **You should see:** `http://staging.demo.rjouhann.net`. Port 80 does not answer yet: configuration is Day 1.
 6. **Compare the state locations.** Use your bucket name from `local.mk`.
    ```bash
-   aws s3 ls s3://<your state bucket>/infra101/
+   aws s3 ls s3://<your state bucket>/
    ```
    **You should see:** two prefixes: `env/` (Terraform) and `tofu-env/` (OpenTofu).
 7. **See the two lock files.**

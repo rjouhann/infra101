@@ -27,7 +27,7 @@ export TF_VAR_instance_count = $(COUNT)
 # BIN=tofu: separate data dir (provider cache) and separate state key prefix, so the two tools never share state.
 ifeq ($(BIN),tofu)
 export TF_DATA_DIR = .terraform-tofu
-PREFIX_ARG = -backend-config="workspace_key_prefix=infra101/tofu-env"
+PREFIX_ARG = -backend-config="workspace_key_prefix=tofu-env"
 RUN = ./opentofu/tofu.sh   # swaps in OpenTofu's own lock file for the run
 TF := TF_WORKSPACE=$(ENV) $(RUN)
 else
@@ -35,10 +35,23 @@ RUN = cd terraform && $(BIN)
 TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
 endif
 
-.PHONY: init plan up configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
+.PHONY: state-bucket init plan up configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
+# One-time: create this project's own state bucket (versioned, private, tagged). Safe to run again.
+# Default encryption (SSE-S3) is already on for every new bucket. Region eu-north-1.
+state-bucket:
+	@acct=$$(aws sts get-caller-identity --query Account --output text) || exit 1; \
+	b=infra101-tfstate-$$acct; \
+	if aws s3api head-bucket --bucket $$b 2>/dev/null; then echo "Bucket $$b already exists."; \
+	else aws s3api create-bucket --bucket $$b --region eu-north-1 --create-bucket-configuration LocationConstraint=eu-north-1 >/dev/null && echo "Created bucket $$b."; fi; \
+	aws s3api put-bucket-versioning --bucket $$b --versioning-configuration Status=Enabled; \
+	aws s3api put-public-access-block --bucket $$b --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true; \
+	aws s3api put-bucket-tagging --bucket $$b --tagging 'TagSet=[{Key=project,Value=infra101}]'; \
+	echo "Set TF_STATE_BUCKET=$$b in local.mk"
+# -reconfigure: switching bucket or key never asks to migrate state. Lab state is disposable;
+# real teams use -migrate-state instead, so the existing state moves with them.
 init:
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
-	($(RUN) init -upgrade -backend-config="bucket=$(TF_STATE_BUCKET)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
+	($(RUN) init -upgrade -reconfigure -backend-config="bucket=$(TF_STATE_BUCKET)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
 plan:       ; $(TF) plan
 up:
 	@echo "Tool: $(TOOL) (changing the tool of an existing $(ENV) replaces its instance)"
