@@ -9,12 +9,12 @@
 - Reference: [vault/README.md](../vault/README.md).
 
 ## Steps
-1. **Start Vault.** It runs in Docker, in dev mode, and the script writes the lab's secrets into it.
+1. **Start Vault.** It runs in Docker in dev mode, and the script writes the lab's secrets into it.
    ```bash
    make vault-up
    ```
-   **You should see:** Docker starting a container `lab-vault`, then `Seeded secret/lab/cloudflare and secret/lab/page`.
-2. **Read a secret back.** The page message is not sensitive, so it is fine to print.
+   **You should see:** a container `lab-vault` starting, then `Seeded secret/lab/cloudflare and secret/lab/page`.
+2. **Read a secret back.** The page message is not sensitive, so printing it is fine.
    ```bash
    docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=dev-only-token lab-vault \
      vault kv get -field=message secret/lab/page
@@ -27,7 +27,7 @@
    make plan ENV=prod SECRETS=vault
    ```
    **You should see:** a normal plan, with `vault_message = "Hello from Vault"` among the outputs.
-5. **Plan the usual way.** Same result, with the token from `local.mk` and no Vault.
+5. **Plan the usual way.** The token comes from `local.mk`, with no Vault.
    ```bash
    make plan ENV=prod
    ```
@@ -39,7 +39,7 @@
    make vault-down
    make plan ENV=prod SECRETS=vault
    ```
-   **You should see:** an error: there is no token to read, so the Cloudflare provider cannot authenticate. Dev mode keeps everything in memory, so stopping it forgets every secret.
+   **You should see:** an error: no token to read, so the Cloudflare provider cannot authenticate. Dev mode keeps everything in memory, so stopping Vault forgets every secret.
 2. Start it again:
    ```bash
    make vault-up
@@ -47,18 +47,17 @@
    **You should see:** `Seeded secret/lab/cloudflare and secret/lab/page`.
 
 ## What just happened
-- A secret in a file gets copied, pasted in chat or committed. A secret in Terraform state can be read by anyone who reads the state bucket. Vault is one place built for secrets.
-- The Makefile asked Vault for the token **at the moment it was needed**. Nothing was written to a file.
-- A **token** proves who you are, and **policies** say what it may read. Here the dev token is root, which you must never do in real life.
-- Dev mode: in memory, unsealed, plain HTTP, fixed token. It is a learning tool only.
-- Caveat: a value Terraform reads from Vault is written to its state. That is fine for a greeting, not for a password.
-- Compared with the earlier steps: there you configured machines. Here you changed where a secret comes from.
+- A secret in a file gets copied, pasted in chat or committed. A secret in Terraform state can be read by anyone who can read the state bucket. Vault is one place built for secrets.
+- The Makefile asked Vault for the token **when needed**. Nothing was written to a file.
+- A **token** proves who you are. **Policies** say what it may read. The dev token is root: never do that for real.
+- Dev mode is in memory, unsealed, plain HTTP, with a fixed token. It is a learning tool only.
+- Caveat: a value Terraform reads from Vault is written to its state. Fine for a greeting, not for a password.
 
 ## In real life
 - A real Vault runs highly available, on disk, with TLS, and is unsealed by a process. Nobody uses a root token day to day.
-- **Dynamic secrets** are the big win: Vault creates a database or cloud credential on request, valid for minutes, then deletes it. Nothing long-lived exists to leak.
-- Pipelines log in to Vault with their own identity (see OIDC in step 08) and read only their own paths.
-- Rotation is a routine job: change the secret in one place and every consumer picks it up. Step 14 rotates an SSH key.
+- **Dynamic secrets** are the big win: Vault creates a database or cloud credential on request, valid for minutes, then deletes it. Nothing long-lived can leak.
+- Pipelines log in to Vault with their own identity (OIDC, step 08) and read only their own paths.
+- Rotation is routine: change the secret in one place and every consumer picks it up. Step 14 rotates an SSH key.
 - Words to know: **KV engine**, **token**, **policy**, **seal**, **dynamic secret**, **lease**.
 
 ## Clean up
@@ -74,7 +73,7 @@ make vault-down
 
 <details><summary>Answers</summary>
 
-1. Files get copied, pasted and committed. Vault gives one controlled place, fetched when needed.
+1. Files get copied, pasted and committed. Vault is one controlled place, read when needed.
 2. A credential Vault creates on demand and deletes after a short time.
 3. They are gone: dev mode keeps everything in memory.
 </details>

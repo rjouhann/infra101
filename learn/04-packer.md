@@ -13,7 +13,7 @@
    make image
    ```
    **You should see:** `==> amazon-ebs.web: ...` lines for about 4 minutes, then `AMIs were created:` with an id like `ami-0123456789abcdef0`.
-2. **Find your image.** It is tagged `role=web-image`. This is a raw `aws` command, outside make, so set your profile first with `export AWS_PROFILE=<your profile>`.
+2. **Find the image.** It is tagged `role=web-image`. This raw `aws` command runs outside make, so first run `export AWS_PROFILE=<your profile>`.
    ```bash
    aws ec2 describe-images --region eu-north-1 --owners self --filters Name=tag:role,Values=web-image \
      --query 'Images[].[ImageId,Name]' --output text
@@ -23,46 +23,43 @@
    ```bash
    make deploy ENV=staging TOOL=packer
    ```
-   **You should see:** `Apply complete!` and then `nothing to configure: the image is baked`.
+   **You should see:** `Apply complete!`, then `nothing to configure: the image is baked`.
 4. **Open the page.**
    ```bash
    make url ENV=staging TOOL=packer
    ```
-   **You should see:** the page, with the footer saying `packer`. Nginx was already there at first boot.
-5. **Ask the tool to configure.** There is nothing to do.
+   **You should see:** the page, footer `packer`. Nginx was already there at first boot.
+5. **Ask the tool to configure.**
    ```bash
    make configure ENV=staging TOOL=packer
    ```
    **You should see:** `nothing to configure: the image is baked`.
 
 ## Break it on purpose
-1. Change the page by hand on the server.
+1. Change the page by hand, then `exit`.
    ```bash
    make ssh ENV=staging TOOL=packer
    ```
    ```bash
    echo "I was here" | sudo tee /usr/share/nginx/html/index.html
    ```
-   Type `exit` and reload the browser: the page is replaced. No tool will repair it.
-2. Do what immutable teams do: replace the server instead of fixing it.
+   Reload the browser: the page is replaced, and no tool will repair it.
+2. Do what immutable teams do: replace the server.
    ```bash
    make down ENV=staging TOOL=packer
    make deploy ENV=staging TOOL=packer
    ```
-   **You should see:** the original page again, from a fresh machine.
+   **You should see:** the original page, from a fresh machine.
 
 ## What just happened
-- With Ansible, Puppet and Chef the machine booted empty, then a tool configured it over minutes. Packer did that work **before** any machine existed.
-- The result is a **golden image**: every instance that boots from it is identical.
-- That makes servers **immutable**: you do not log in to fix a server. You bake a new image and replace the machines.
-- Boot is fast and cannot fail halfway through an install. The price: every change needs a new image build.
-- Not everything is baked in. The page is the same everywhere, so it is in the image. `config.json` (instance id, deploy time) is written at first boot by a small script in Terraform (`user_data`).
-- Packer is not run on the server and needs no agent, but it uses the same steps you saw in the Ansible role.
+- With Ansible, Puppet and Chef the machine booted empty and a tool configured it. Packer did that work **before** any machine existed.
+- The result is a **golden image**: every instance from it is identical. Servers become **immutable**: you bake a new image and replace machines, you do not fix them.
+- Boot is fast and cannot fail halfway through an install. The price: every change needs a new image.
+- The page is in the image. `config.json` (instance id, deploy time) differs per instance, so a small Terraform `user_data` script writes it at first boot.
 
 ## In real life
-- Teams bake images in a pipeline on every change, then roll them out gradually. Image builds are scheduled to include security patches.
-- Servers sit in groups behind a load balancer. Replacing a server means launching a new one and removing the old one.
-- Packer often runs Ansible inside the bake instead of shell commands, so one tool configures and another freezes the result. Step 12 chains them.
+- Teams bake images in a pipeline on every change, and rebuild on a schedule for security patches. Servers sit behind a load balancer, and replacing one means launching a new one.
+- Packer often runs Ansible inside the bake. Step 12 chains them.
 - Words to know: **AMI**, **golden image**, **immutable**, **cattle, not pets**.
 - Old images pile up and cost a little, so teams delete them on a schedule.
 

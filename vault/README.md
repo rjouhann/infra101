@@ -1,20 +1,20 @@
 # Vault: keeping secrets out of files
 
 ## Why not files, state or Git
-A token in a file gets copied, pasted in a chat, committed by accident. A value in Terraform state is readable by anyone who can read the state bucket. Git keeps it forever. So secrets should live in one place built for it, and tools should fetch them at the moment they need them.
+A token in a file gets copied, pasted in chat, committed by accident. A value in Terraform state is readable by anyone who can read the state bucket. Git keeps it forever. Secrets belong in one place built for them, and tools should fetch them when needed.
 
-## Vault basics
-- **KV engine**: a key/value store with versions. Here: `secret/lab/cloudflare` (field `api_token`) and `secret/lab/page` (field `message`).
-- **Tokens**: you prove who you are with a token. Each token has a lifetime and carries **policies**.
+## Basics
+- **KV engine**: a versioned key/value store. Here: `secret/lab/cloudflare` (field `api_token`) and `secret/lab/page` (field `message`).
+- **Tokens**: you prove who you are with a token. Each has a lifetime and carries **policies**.
 - **Policies**: rules like "this token may read `secret/lab/*` and nothing else". Least privilege lives here.
-- **Dev vs real server**: this lab runs `vault server -dev`: in memory, already unsealed, plain HTTP, a fixed root token (`dev-only-token`). Stop it and everything is gone. A real server stores data on disk, must be unsealed, uses TLS, and never hands out a root token for daily use.
+- **Dev vs real server**: the lab runs `vault server -dev`: in memory, already unsealed, plain HTTP, fixed root token (`dev-only-token`). Stop it and everything is gone. A real server uses disk and TLS, must be unsealed, and never hands out a root token for daily use.
 
 ## Static vs dynamic secrets
-- **Static** (what we do here): you store a value, Vault returns it. Someone still has to rotate it.
-- **Dynamic**: Vault creates a credential on demand and deletes it after a short time. Example: the AWS secrets engine calls AWS and returns an access key valid for, say, 15 minutes. Nothing long-lived to leak. Not built here, only explained.
+- **Static** (here): you store a value, Vault returns it. Someone still has to rotate it.
+- **Dynamic**: Vault creates a credential on demand and deletes it after a short time. For example, the AWS secrets engine returns an access key valid for 15 minutes. Nothing long-lived can leak. Not built here.
 
 ## Terraform caveat
-A value read through a provider (the `vault_kv_secret_v2` data source) is written to the Terraform state, even if marked sensitive. Fine for a greeting; for real secrets, protect the state or pass them to the app by another route.
+A value read through a provider (the `vault_kv_secret_v2` data source) is written to the Terraform state, even if marked sensitive. Fine for a greeting. For real secrets, protect the state or deliver them another way.
 
 ## Run it
 ```
@@ -28,4 +28,6 @@ Look inside (the `vault` CLI runs in the container):
 docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=dev-only-token lab-vault vault kv get secret/lab/page
 ```
 With a local `vault` CLI: `export VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=dev-only-token; vault kv get secret/lab/page`.
-Open http://127.0.0.1:8200 in a browser and sign in with the token for the web UI.
+For the web UI, open http://127.0.0.1:8200 and sign in with the token.
+
+Walkthrough: [learn/10-vault.md](../learn/10-vault.md).

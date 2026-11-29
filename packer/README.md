@@ -29,11 +29,15 @@ then launches instances from that image: nginx and the page are already there at
 ## Run it
 
 ```bash
-make image                          # bake the AMI (about 3-5 minutes)
+make image                          # bake the AMI (about 4 minutes)
 make deploy ENV=staging TOOL=packer # Terraform launches from the image; nothing to configure afterwards
-make down ENV=staging TOOL=packer  # destroy the instance
+make down ENV=staging TOOL=packer   # destroy the instance
 make image-clean                    # delete the AMIs and their snapshots (YES=1 skips the question)
 ```
+
+Tested end to end: bake, deploy, page shows `"tool": "packer"`, `make patch` runs on the instance, destroy,
+`make image-clean` leaves no AMI, snapshot, key pair or security group behind. For the full chain with Ansible,
+see [learn/12-pipeline.md](../learn/12-pipeline.md).
 
 ## Cost
 
