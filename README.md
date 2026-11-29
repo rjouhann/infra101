@@ -1,5 +1,7 @@
 # Infrastructure learning lab
 
+> **Start here: [learn/00-start-here.md](learn/00-start-here.md)**, a guided path of walkthroughs you run yourself.
+
 This is a personal learning lab for ramping up in infrastructure. It deploys one small web page on an AWS EC2
 instance (Amazon Linux 2023, eu-north-1), provisioned by Terraform with its state in S3, and then configured or
 deployed by the tool you pick: Ansible, Puppet, Chef, Packer, Helm or Argo CD. Around that single page you can
@@ -37,24 +39,28 @@ make down ENV=staging            # destroy it when you are done
 
 Each step reuses the same page, so you can compare what each tool does differently. Times are rough: they include
 the instance boot and are shorter on later runs. Costs are for the instance only, while it runs.
+Each walkthrough is the guided path; the tool README is the reference.
 
-| Step | Tool | Idea it teaches | Command | Instance, disk | Time to run |
-|---|---|---|---|---|---|
-| 1 | [Ansible](ansible/) | Push: run tasks over SSH, agentless | `make deploy ENV=staging` | t3.micro, 8 GB | 3 to 5 min |
-| 2 | [Puppet](puppet/README.md) | Declarative state, pull model (run masterless here) | `make deploy ENV=staging TOOL=puppet` | t3.micro, 8 GB | 4 to 6 min |
-| 3 | [Chef](chef/README.md) | Ruby recipes, run in order, local mode | `make deploy ENV=staging TOOL=chef` | t3.micro, 8 GB | 4 to 6 min |
-| 4 | [Packer](packer/README.md) | Baked images, immutable servers | `make image`, then `make deploy ENV=staging TOOL=packer` | t3.micro, 8 GB (plus a small AMI snapshot) | 3 to 5 min to bake, 2 min to deploy |
-| 5 | [Helm](helm/README.md) | Containers, Kubernetes on k3s, charts and releases | `make deploy ENV=staging TOOL=helm` | t3.small, 20 GB | 5 to 8 min |
-| 6 | [Argo CD](argocd/README.md) | GitOps: the cluster pulls its state from Git | `make deploy ENV=staging TOOL=argocd` | t3.small, 20 GB | 6 to 10 min |
-| 7 | [Policy as code](policy/README.md) | Rules checked on the plan before anything is created | `make policy ENV=staging` | none (plan only) | under 1 min |
-| 8 | [CI plans on PRs](docs/ci.md) | Review the plan with the code, OIDC instead of stored keys | open a pull request | none (plan only) | 1 to 3 min |
-| 9 | [Drift](docs/ci.md#drift-driftyml) | Detect real infrastructure that no longer matches the code | `make drift ENV=staging` | none (plan only) | under 1 min |
-| 10 | [Vault](vault/README.md) | Secrets fetched when needed, not kept in files | `make vault-up`, then `make plan ENV=prod SECRETS=vault` | none (Docker locally) | 1 min |
-| 11 | [OpenTofu](docs/opentofu.md) | The open-source Terraform fork, same code | `make init BIN=tofu`, then `make plan BIN=tofu` | none (plan only) | 1 min |
+| Step | Walkthrough | Reference | Idea it teaches | Command | Instance, disk | Time to run |
+|---|---|---|---|---|---|---|
+| 1 | [Ansible](learn/01-ansible.md) | [ansible/](ansible/README.md) | Push: run tasks over SSH, agentless | `make deploy ENV=staging` | t3.micro, 8 GB | 3 to 5 min |
+| 2 | [Puppet](learn/02-puppet.md) | [puppet/](puppet/README.md) | Declarative state, pull model (run masterless here) | `make deploy ENV=staging TOOL=puppet` | t3.micro, 8 GB | 4 to 6 min |
+| 3 | [Chef](learn/03-chef.md) | [chef/](chef/README.md) | Ruby recipes, run in order, local mode | `make deploy ENV=staging TOOL=chef` | t3.micro, 8 GB | 4 to 6 min |
+| 4 | [Packer](learn/04-packer.md) | [packer/](packer/README.md) | Baked images, immutable servers | `make image`, then `make deploy ENV=staging TOOL=packer` | t3.micro, 8 GB (plus a small AMI snapshot) | 3 to 5 min to bake, 2 min to deploy |
+| 5 | [Helm](learn/05-helm.md) | [helm/](helm/README.md) | Containers, Kubernetes on k3s, charts and releases | `make deploy ENV=staging TOOL=helm` | t3.small, 20 GB | 5 to 8 min |
+| 6 | [Argo CD](learn/06-argocd.md) | [argocd/](argocd/README.md) | GitOps: the cluster pulls its state from Git | `make deploy ENV=staging TOOL=argocd` | t3.small, 20 GB | 6 to 10 min |
+| 7 | [Policy as code](learn/07-policy.md) | [policy/](policy/README.md) | Rules checked on the plan before anything is created | `make policy ENV=staging` | none (plan only) | under 1 min |
+| 8 | [CI plans on PRs](learn/08-ci.md) | [docs/ci.md](docs/ci.md) | Review the plan with the code, OIDC instead of stored keys | open a pull request | none (plan only) | 1 to 3 min |
+| 9 | [Drift](learn/09-drift.md) | [docs/ci.md](docs/ci.md#drift-driftyml) | Detect real infrastructure that no longer matches the code | `make drift ENV=staging` | none (plan only) | under 1 min |
+| 10 | [Vault](learn/10-vault.md) | [vault/](vault/README.md) | Secrets fetched when needed, not kept in files | `make vault-up`, then `make plan ENV=prod SECRETS=vault` | none (Docker locally) | 1 min |
+| 11 | [OpenTofu](learn/11-opentofu.md) | [docs/opentofu.md](docs/opentofu.md) | The open-source Terraform fork, same code | `make init BIN=tofu`, then `make plan BIN=tofu` | none (plan only) | 1 min |
+| 12 | [Pipeline: Packer, Terraform, Ansible](learn/12-pipeline.md) | | Chain the tools: bake, provision, finish | see the walkthrough | | |
+| 13 | [Puppet agent on a schedule](learn/13-puppet-agent.md) | | Pull model for real: an agent that checks in | see the walkthrough | | |
+| 14 | [Day 2: patch, rotate a key, scale to two](learn/14-day-2.md) | | What most of the work is after the first deploy | see the walkthrough | | |
 
 Steps 1 to 6 create a real instance: run `make down` for the same `ENV` and `TOOL` when you are done. Steps 7 to 11
 only plan, so they cost nothing, but they need an environment that already exists to compare against (drift) or at
-least initialised state.
+least initialised state. Steps 12 to 14 are scenarios that chain what the first eleven teach.
 
 ## Which tool when
 
@@ -69,6 +75,29 @@ least initialised state.
 
 Terraform creates the infrastructure (servers, networks, DNS); the tools above decide what runs on it. They are
 complements, not rivals.
+
+## Real life vs this lab
+
+The lab keeps things small on purpose. Here is what changes at a real company.
+
+| This lab | Real teams |
+|---|---|
+| One VM per environment | Fleets and autoscaling groups behind a load balancer |
+| One tool per instance | Chained tools: Packer bakes, Terraform provisions, Ansible or Helm finish |
+| Puppet and Chef run masterless, pushed by you | A server with agents that check in every 30 minutes |
+| k3s, one Kubernetes node | Managed clusters: EKS, GKE or AKS |
+| Vault in dev mode, static secrets | HA Vault with dynamic, short-lived secrets |
+| A plan in CI | Plan, approval, then apply, with a change ticket (ServiceNow, Jira) |
+| No monitoring | Metrics, logs, alerts and an on-call rota |
+| The first deploy only | Mostly day-2 work: patching, rotation, scaling, incidents |
+| HTTP | HTTPS with certificates that renew automatically |
+| One AWS account | Many accounts and a landing zone |
+
+**Where orchestration sits.** Each tool does one job well. In real life something has to tie them together: run
+the bake, then the provisioning, then the configuration, in the right order. It also holds the approvals (who says
+yes before an apply), the schedules (patch every Tuesday, check drift every morning) and the day-2 jobs (rotate a key,
+scale up before a sale). That coordinating layer is called orchestration. It does not replace the tools above: it
+calls them, records what ran and who approved it, and retries when a step fails.
 
 ## Environments
 
@@ -185,12 +214,13 @@ and t3.small (Helm and Argo CD) is not covered. Destroy environments when you ar
 
 | Path | What |
 |---|---|
+| `learn/` | The walkthroughs: start with `00-start-here.md` |
 | `local.mk.example` | Settings to copy into `local.mk`: AWS profile, state bucket, Cloudflare token |
 | `Makefile` | All the targets and variables above |
 | `docs/` | `diagram.svg` (the diagram above), `ci.md` (GitHub Actions) and `opentofu.md` |
 | `terraform/` | Default VPC, security group, key pair, instance, Cloudflare record; writes `keys/<env>.pem`, `ansible/inventory/<env>.ini` and `hosts/<env>.env` |
 | `app/index.html` | The page, with a small snake game; reads `config.json` |
-| `ansible/` | `site.yml` and the `webserver` role: nginx, the page and `config.json` |
+| `ansible/` | `site.yml` and the `webserver` role: nginx, the page and `config.json`; see its [README](ansible/README.md) |
 | `puppet/`, `chef/` | Masterless Puppet (OpenVox) and local-mode Chef (Cinc), each with a `run.sh` and a README |
 | `packer/` | `web.pkr.hcl`: bakes the AMI used by `TOOL=packer` |
 | `helm/`, `argocd/` | The `hello` chart, k3s install and `run.sh` for each; Argo CD pulls the same chart from Git |

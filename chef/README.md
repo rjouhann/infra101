@@ -25,7 +25,7 @@ run list, here `recipe[webserver]`).
 
 Chef checks the current state before acting and only changes what differs. The last line of a run says so:
 the first run ends with `6/6 resources updated` (five resources plus the nginx reload they trigger), a second run with
-`0/5 resources updated`. Running Chef twice is safe.
+`0/5 resources updated`. The counts differ because the reload of nginx, triggered by the page change, counts as an extra update only on the first run. Running Chef twice is safe.
 
 ## Cinc instead of Chef
 
