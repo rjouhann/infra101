@@ -9,7 +9,7 @@ export CLOUDFLARE_API_TOKEN
 export TF_VAR_config_tool = $(TOOL)
 TF := cd terraform && terraform workspace select $(ENV) >/dev/null && terraform
 
-.PHONY: init plan up configure deploy url ssh down
+.PHONY: init plan up configure deploy url ssh down policy
 init:
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
 	cd terraform && terraform init -upgrade -backend-config="bucket=$(TF_STATE_BUCKET)" && (terraform workspace new staging || true) && (terraform workspace new prod || true)
@@ -30,3 +30,4 @@ ssh:
 	@. hosts/$(ENV).env && exec ssh -i $$SSH_KEY -o StrictHostKeyChecking=accept-new $$SSH_USER@$$HOST_IP
 url:        ; $(TF) output -raw url && echo
 down:       ; $(TF) destroy
+policy:     ; ./policy/check.sh $(ENV)   # plan, then check it against policy/*.rego with conftest
