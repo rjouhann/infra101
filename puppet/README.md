@@ -32,3 +32,7 @@ make down ENV=prod TOOL=puppet        # destroy when you are done
 1. Open `http://prod.demo.rjouhann.net/config.json` and note the `accent`.
 2. Change `accent` for `prod` in `locals.environments` in `terraform/variables.tf` and run `make up ENV=prod TOOL=puppet`. Terraform rewrites `hosts/prod.env` and changes nothing on the instance.
 3. Run `make configure ENV=prod TOOL=puppet`. The output lists a single change, on `config.json`; the page and the service are untouched. Reload the page: the snake has a new colour.
+
+## On a schedule
+
+`make puppet-agent ENV=prod` installs a systemd timer that re-runs the same `puppet apply` every 2 minutes and puts back anything changed by hand. See [learn/13-puppet-agent.md](../learn/13-puppet-agent.md).

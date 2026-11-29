@@ -20,10 +20,23 @@ for i in $(seq 1 60); do
   sleep 5
 done
 
-# Copy the Puppet code and the page.
-remote 'rm -rf /tmp/puppet-lab && mkdir -p /tmp/puppet-lab'
+# Copy the Puppet code and the page to /opt/puppet-lab (not /tmp: it is emptied at reboot).
+# The scheduled agent (puppet/agent.sh) runs from this same folder.
+remote 'sudo mkdir -p /opt/puppet-lab && sudo chown "$USER" /opt/puppet-lab && rm -rf /opt/puppet-lab/*'
 scp -q -r "${SSH_OPTS[@]}" "$REPO/puppet/manifests" "$REPO/puppet/modules" \
-  "$REPO/app/index.html" "$SSH_USER@$HOST_IP:/tmp/puppet-lab/"
+  "$REPO/app/index.html" "$SSH_USER@$HOST_IP:/opt/puppet-lab/"
+
+# The facts that manifests/site.pp reads, kept in a file so the scheduled runs see them too.
+# FACTER_* variables become facts. Values are single-quoted: systemd and the shell both read that.
+remote "cat > /opt/puppet-lab/facts.env" <<FACTS
+FACTER_lab_env='$LAB_ENV'
+FACTER_lab_fqdn='$LAB_FQDN'
+FACTER_lab_accent='$LAB_ACCENT'
+FACTER_lab_instance_id='$LAB_INSTANCE_ID'
+FACTER_lab_instance_type='$LAB_INSTANCE_TYPE'
+FACTER_lab_region='$LAB_REGION'
+FACTER_lab_deployed_at='$LAB_DEPLOYED_AT'
+FACTS
 
 # Install the agent once. OpenVox is the community build of Puppet (same `puppet` command).
 INSTALL_AGENT='
@@ -33,10 +46,7 @@ sudo dnf install -y openvox-agent
 '
 remote "$INSTALL_AGENT"
 
-# Run Puppet. FACTER_* variables become facts that manifests/site.pp reads.
-remote "sudo env PATH=/opt/puppetlabs/bin:\$PATH \
-  FACTER_lab_env='$LAB_ENV' FACTER_lab_fqdn='$LAB_FQDN' FACTER_lab_accent='$LAB_ACCENT' \
-  FACTER_lab_instance_id='$LAB_INSTANCE_ID' FACTER_lab_instance_type='$LAB_INSTANCE_TYPE' \
-  FACTER_lab_region='$LAB_REGION' FACTER_lab_deployed_at='$LAB_DEPLOYED_AT' \
-  puppet apply --summarize --detailed-exitcodes --modulepath=/tmp/puppet-lab/modules /tmp/puppet-lab/manifests/site.pp" \
+# Run Puppet once now, with the facts from that file.
+remote "set -a; . /opt/puppet-lab/facts.env; set +a; sudo --preserve-env env PATH=/opt/puppetlabs/bin:\$PATH \
+  puppet apply --summarize --detailed-exitcodes --modulepath=/opt/puppet-lab/modules /opt/puppet-lab/manifests/site.pp" \
   || { rc=$?; [ "$rc" = 2 ] || exit "$rc"; }   # exit code 2 only means "changes were applied"

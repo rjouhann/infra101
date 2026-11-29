@@ -1,0 +1,11 @@
+# One Puppet run. The timer next to it starts this unit every 2 minutes.
+# Type=oneshot: the unit runs once and ends. Its output goes to the journal:
+#   journalctl -u puppet-apply
+[Unit]
+Description=Puppet apply: put this server back to the state the code describes
+
+[Service]
+Type=oneshot
+# FACTER_* values written by puppet/run.sh (environment, accent, instance id ...).
+EnvironmentFile=/opt/puppet-lab/facts.env
+ExecStart=/opt/puppetlabs/bin/puppet apply --summarize --modulepath=/opt/puppet-lab/modules /opt/puppet-lab/manifests/site.pp

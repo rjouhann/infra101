@@ -28,10 +28,21 @@ data "aws_ssm_parameter" "al2023" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
 
-# The image the instance boots from. HOOK (packer phase): for tool "packer", switch this to the newest
-# baked AMI instead of plain Amazon Linux 2023.
+# For tool "packer": the newest AMI we baked ourselves (make image), found by its tag. Other tools do not need one.
+data "aws_ami" "baked" {
+  count       = local.tool == "packer" ? 1 : 0
+  owners      = ["self"]
+  most_recent = true
+
+  filter {
+    name   = "tag:role"
+    values = ["web-image"]
+  }
+}
+
+# The image the instance boots from: the baked AMI for tool "packer", plain Amazon Linux 2023 otherwise.
 locals {
-  ami_id = data.aws_ssm_parameter.al2023.value
+  ami_id = local.tool == "packer" ? data.aws_ami.baked[0].id : data.aws_ssm_parameter.al2023.value
 }
 
 # --- SSH key. Locally Terraform generates one per workspace, written to keys/<deployment>.pem (and kept in
@@ -103,8 +114,50 @@ resource "aws_security_group" "web" {
   }
 }
 
-# --- The instance -------------------------------------------------------------------------------------
+# --- First-boot script (user_data) -------------------------------------------------------------------
+# Every tool records its name. With "packer" the page is already in the image, so the script also writes
+# the per-instance config.json (the part the image cannot know) and restarts nginx. The instance id and type
+# come from the instance's own metadata (IMDSv2), because Terraform does not know them yet at this point.
+locals {
+  user_data_default = <<-EOT
+    #!/bin/bash
+    echo "${local.tool}" > /etc/lab-tool
+  EOT
+
+  user_data_packer = <<-EOT
+    #!/bin/bash
+    echo "${local.tool}" > /etc/lab-tool
+    TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+    META() { curl -s -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169.254/latest/meta-data/$1"; }
+    cat > /usr/share/nginx/html/config.json <<JSON
+    {
+      "env": "${local.env}",
+      "fqdn": "${local.fqdn}",
+      "instance_id": "$(META instance-id)",
+      "instance_type": "$(META instance-type)",
+      "region": "${var.region}",
+      "accent": "${local.settings.accent}",
+      "tool": "packer",
+      "deployed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    }
+    JSON
+    chmod 0644 /usr/share/nginx/html/config.json
+    systemctl restart nginx
+  EOT
+
+  user_data = local.tool == "packer" ? local.user_data_packer : local.user_data_default
+}
+
+# --- The instance(s) ------------------------------------------------------------------------------------
+# count = how many servers (var.instance_count, 1 by default). Each one is aws_instance.web[0], [1], ...
+# The moved block tells Terraform that the old single instance "web" is now "web[0]": no replacement.
+moved {
+  from = aws_instance.web
+  to   = aws_instance.web[0]
+}
+
 resource "aws_instance" "web" {
+  count                       = var.instance_count
   ami                         = local.ami_id
   instance_type               = local.settings.instance_type
   subnet_id                   = sort(data.aws_subnets.default.ids)[0]
@@ -113,10 +166,7 @@ resource "aws_instance" "web" {
   associate_public_ip_address = true
 
   # Records the tool on the instance. A different tool means different user_data, which replaces the instance.
-  user_data                   = <<-EOT
-    #!/bin/bash
-    echo "${local.tool}" > /etc/lab-tool
-  EOT
+  user_data                   = local.user_data
   user_data_replace_on_change = true
 
   metadata_options {
@@ -136,13 +186,19 @@ resource "aws_instance" "web" {
 
   lifecycle {
     ignore_changes = [ami] # a newer AL2023 release should not replace a running demo
+
+    # More than one server only works with Ansible: the other tools configure a single host.
+    precondition {
+      condition     = var.instance_count == 1 || local.tool == "ansible"
+      error_message = "instance_count > 1 needs TOOL=ansible (the other tools configure one instance only)."
+    }
   }
 }
 
 # --- When this instance was created (stable until the instance is replaced) ---------------------------
 resource "terraform_data" "deployed_at" {
   input            = timestamp()
-  triggers_replace = [aws_instance.web.id]
+  triggers_replace = [aws_instance.web[0].id] # the first server stands for the whole deployment
 
   lifecycle {
     ignore_changes = [input]
@@ -153,15 +209,15 @@ resource "terraform_data" "deployed_at" {
 locals {
   inventory = <<-EOT
     [web]
-    ${aws_instance.web.public_ip}
+    %{for i in aws_instance.web~}
+    ${i.public_ip} demo_instance_id=${i.id} demo_instance_type=${i.instance_type}
+    %{endfor~}
 
     [web:vars]
     ansible_user=ec2-user
     demo_env=${local.env}
     demo_fqdn=${local.fqdn}
     demo_accent=${local.settings.accent}
-    demo_instance_id=${aws_instance.web.id}
-    demo_instance_type=${aws_instance.web.instance_type}
     demo_region=${var.region}
     demo_tool=${local.tool}
     demo_deployed_at=${terraform_data.deployed_at.output}
@@ -194,20 +250,21 @@ locals {
 }
 
 # --- Host file for the tools that are not Ansible (puppet/run.sh, chef/run.sh, ... source it) ------------
+# These tools are single-instance, so HOST_IP is the first server.
 resource "local_file" "host_env" {
   count           = var.write_local_files ? 1 : 0
   filename        = "${path.module}/../hosts/${local.deployment}.env"
   file_permission = "0644"
   content         = <<-EOT
     # Generated by Terraform (${local.deployment}). Do not edit.
-    HOST_IP=${aws_instance.web.public_ip}
+    HOST_IP=${aws_instance.web[0].public_ip}
     SSH_USER=ec2-user
     SSH_KEY=${abspath("${path.module}/keys/${local.deployment}.pem")}
     LAB_ENV=${local.env}
     LAB_FQDN=${local.fqdn}
     LAB_ACCENT=${local.settings.accent}
-    LAB_INSTANCE_ID=${aws_instance.web.id}
-    LAB_INSTANCE_TYPE=${aws_instance.web.instance_type}
+    LAB_INSTANCE_ID=${aws_instance.web[0].id}
+    LAB_INSTANCE_TYPE=${aws_instance.web[0].instance_type}
     LAB_REGION=${var.region}
     LAB_TOOL=${local.tool}
     LAB_DEPLOYED_AT=${terraform_data.deployed_at.output}

@@ -20,6 +20,9 @@ override CLOUDFLARE_API_TOKEN := $(shell docker exec -e VAULT_ADDR=$(VAULT_ADDR)
 export TF_VAR_use_vault = true
 endif
 export TF_VAR_config_tool = $(TOOL)
+# COUNT: how many servers (TOOL=ansible only). make down does not need it: destroy removes everything in the state.
+COUNT ?= 1
+export TF_VAR_instance_count = $(COUNT)
 # TF_WORKSPACE picks the environment per command, so two shells can work on staging and prod at once.
 # BIN=tofu: separate data dir (provider cache) and separate state key prefix, so the two tools never share state.
 ifeq ($(BIN),tofu)
@@ -32,7 +35,7 @@ RUN = cd terraform && $(BIN)
 TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
 endif
 
-.PHONY: init plan up configure deploy url ssh down policy vault-up vault-down drift
+.PHONY: init plan up configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
 init:
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
 	($(RUN) init -upgrade -backend-config="bucket=$(TF_STATE_BUCKET)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
@@ -60,9 +63,32 @@ drift:  # plan only: exit code 0 = no drift, 2 = the infrastructure differs from
 	elif [ $$code -eq 2 ]; then echo "Drift found ($(ENV)): run make plan ENV=$(ENV) to see it"; \
 	else echo "Error ($(ENV)): run make plan ENV=$(ENV) to see why"; exit 1; fi
 
+# Puppet agent on a schedule: a systemd timer re-runs `puppet apply` every 2 minutes (see learn/13-puppet-agent.md).
+puppet-agent: ; ./puppet/agent.sh $(ENV)
+
+# Day 2 with Ansible (see learn/14-day-2.md). Both run on every server of ENV.
+patch:      ; cd ansible && ansible-playbook -i inventory/$(ENV).ini patch.yml
+rotate-key: ; cd ansible && ansible-playbook -i inventory/$(ENV).ini rotate-ssh-key.yml -e lab_env=$(ENV)
+
 # Local Vault (dev mode, in memory): start, wait until it answers, then write the lab's secrets into it.
 vault-up:
 	docker compose -f vault/compose.yml up -d
 	@until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status >/dev/null 2>&1; do sleep 1; done
 	./vault/seed.sh
 vault-down: ; docker compose -f vault/compose.yml down
+
+# Packer: bake the AMI used by TOOL=packer (see packer/README.md).
+image:
+	cd packer && packer init web.pkr.hcl && packer build web.pkr.hcl
+# Remove every AMI we baked (tag role=web-image, owned by this account) and its snapshots.
+# Asks first; YES=1 skips the question. Running instances are not affected.
+image-clean:
+	@ids=$$(aws ec2 describe-images --region eu-north-1 --owners self --filters Name=tag:role,Values=web-image --query 'Images[].ImageId' --output text); \
+	if [ -z "$$ids" ]; then echo "No baked images."; exit 0; fi; \
+	echo "Will deregister: $$ids (and delete their snapshots)"; \
+	if [ "$(YES)" != "1" ]; then read -p "Continue? [y/N] " a; [ "$$a" = "y" ] || { echo Aborted; exit 1; }; fi; \
+	for id in $$ids; do \
+	  snaps=$$(aws ec2 describe-images --region eu-north-1 --image-ids $$id --query 'Images[].BlockDeviceMappings[].Ebs.SnapshotId' --output text); \
+	  aws ec2 deregister-image --region eu-north-1 --image-id $$id && echo "Deregistered $$id"; \
+	  for s in $$snaps; do aws ec2 delete-snapshot --region eu-north-1 --snapshot-id $$s && echo "Deleted $$s"; done; \
+	done

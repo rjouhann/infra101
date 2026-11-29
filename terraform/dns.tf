@@ -12,11 +12,19 @@ data "cloudflare_zone" "this" {
   }
 }
 
+# One A record per server, all with the same name: this is "round-robin DNS". A resolver gets every IP and a
+# browser picks one, so refreshing the page may land on another server. With one server it is a single record.
+moved {
+  from = cloudflare_dns_record.web
+  to   = cloudflare_dns_record.web[0]
+}
+
 resource "cloudflare_dns_record" "web" {
+  count   = var.instance_count
   zone_id = data.cloudflare_zone.this.zone_id
   name    = local.fqdn
   type    = "A"
-  content = aws_instance.web.public_ip
+  content = aws_instance.web[count.index].public_ip
   ttl     = 60
   proxied = false
   comment = "terraform-ansible-demo (${local.env}), managed by Terraform"

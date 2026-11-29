@@ -12,7 +12,7 @@ class webserver (
   String $accent,
   String $deployed_at,
   # Where run.sh copied app/index.html on the instance.
-  String $index_source = '/tmp/puppet-lab/index.html',
+  String $index_source = '/opt/puppet-lab/index.html',
 ) {
   $docroot = '/usr/share/nginx/html'
 

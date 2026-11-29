@@ -1,0 +1,55 @@
+# Day 2: patch the servers. Run: make patch ENV=staging
+# Install the security updates, reboot only if one of them needs it, then check the page answers.
+# "serial: 1" = one server at a time. With several servers the others keep serving while one patches.
+# Use `-e patch_all=true` to install every update instead of the security ones only.
+- name: Patch the servers, one at a time
+  hosts: web
+  become: true
+  gather_facts: false
+  serial: 1
+  vars:
+    patch_all: false
+
+  tasks:
+    - name: Install the update tool that tells us whether a reboot is needed
+      ansible.builtin.dnf:
+        name: dnf-utils
+        state: present
+
+    - name: Install the updates
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        security: "{{ not patch_all | bool }}"   # true = only updates flagged as security fixes
+      register: updates
+
+    # needs-restarting -r exits 0 when nothing changed that needs a reboot, 1 when a reboot is needed
+    # (a new kernel, glibc, systemd ...).
+    - name: Does a reboot need to happen?
+      ansible.builtin.command: needs-restarting -r
+      register: restart_check
+      changed_when: false
+      failed_when: restart_check.rc not in [0, 1]
+
+    - name: Reboot, and wait until the server answers SSH again
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+      when: restart_check.rc == 1
+
+    - name: Check the page answers (asked from here, like a visitor would)
+      ansible.builtin.uri:
+        url: "http://{{ inventory_hostname }}/"
+        return_content: true
+      delegate_to: localhost
+      become: false
+      register: page
+      retries: 12
+      delay: 5
+      until: page.status == 200 and 'Hello' in page.content
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: {{ 'updates installed' if updates.changed else 'already up to date' }}
+          ({{ 'all updates' if patch_all | bool else 'security only' }}),
+          reboot {{ 'done' if restart_check.rc == 1 else 'not needed' }}, page answers (HTTP {{ page.status }})

@@ -59,6 +59,17 @@ variable "vault_token" {
   sensitive   = true
 }
 
+variable "instance_count" {
+  description = "How many web servers. More than 1 needs config_tool = ansible. Max 3 to keep the lab cheap."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.instance_count >= 1 && var.instance_count <= 3
+    error_message = "instance_count must be 1, 2 or 3."
+  }
+}
+
 variable "config_tool" {
   description = "Which tool configures the instance. One tool per instance: changing it replaces the instance."
   type        = string

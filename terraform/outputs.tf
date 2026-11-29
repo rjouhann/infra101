@@ -7,15 +7,21 @@ output "tool" {
 }
 
 output "public_ip" {
-  value = aws_instance.web.public_ip
+  description = "The first server (kept for the tools that handle one instance)."
+  value       = aws_instance.web[0].public_ip
+}
+
+output "public_ips" {
+  description = "Every server, in order."
+  value       = aws_instance.web[*].public_ip
 }
 
 output "url" {
-  value = "http://${cloudflare_dns_record.web.name}"
+  value = "http://${cloudflare_dns_record.web[0].name}"
 }
 
 output "url_by_ip" {
-  value = "http://${aws_instance.web.public_ip}"
+  value = "http://${aws_instance.web[0].public_ip}"
 }
 
 output "allowed_cidrs" {
@@ -27,7 +33,11 @@ output "deployment" {
 }
 
 output "instance_id" {
-  value = aws_instance.web.id
+  value = aws_instance.web[0].id
+}
+
+output "instance_ids" {
+  value = aws_instance.web[*].id
 }
 
 output "security_group_id" {
@@ -44,7 +54,7 @@ output "inventory" {
 }
 
 output "ssh" {
-  value = "ssh -i ${abspath("${path.module}/keys/${local.deployment}.pem")} ec2-user@${aws_instance.web.public_ip}"
+  value = "ssh -i ${abspath("${path.module}/keys/${local.deployment}.pem")} ec2-user@${aws_instance.web[0].public_ip}"
 }
 
 output "ansible" {

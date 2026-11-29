@@ -1,0 +1,99 @@
+# Day 2: replace the SSH key of every server without ever locking yourself out.
+# Run: make rotate-key ENV=staging
+# Order matters: add the new key, prove it works, only then remove the old one.
+# Keys live in ../terraform/keys/. The current key is <env>.pem; the new one is first called <env>-next.pem.
+
+- name: 1. Create the new key on this laptop
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    key_dir: "{{ playbook_dir }}/../terraform/keys"
+  tasks:
+    - name: Make sure the current key exists
+      ansible.builtin.stat:
+        path: "{{ key_dir }}/{{ lab_env }}.pem"
+      register: current
+      failed_when: not current.stat.exists
+
+    # creates: = skip if the file is already there, so a re-run after a failure reuses the same new key.
+    - name: Generate an ed25519 key pair (no passphrase, lab only)
+      ansible.builtin.command: >-
+        ssh-keygen -q -t ed25519 -N "" -C "lab-{{ lab_env }}-rotated"
+        -f {{ key_dir }}/{{ lab_env }}-next.pem
+      args:
+        creates: "{{ key_dir }}/{{ lab_env }}-next.pem"
+
+- name: 2. Add the new public key to every server, and prove it can log in
+  hosts: web
+  gather_facts: false
+  any_errors_fatal: true   # if one server fails the test, nobody loses its old key
+  vars:
+    key_dir: "{{ playbook_dir }}/../terraform/keys"
+    ssh_test: >-
+      ssh -i {{ key_dir }}/{{ lab_env }}-next.pem -o IdentitiesOnly=yes -o BatchMode=yes
+      -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile={{ playbook_dir }}/.known_hosts
+      -o ConnectTimeout=10 ec2-user@{{ inventory_hostname }} true
+  tasks:
+    - name: Authorize the new key (the old one still works)
+      ansible.posix.authorized_key:
+        user: ec2-user
+        key: "{{ lookup('file', key_dir ~ '/' ~ lab_env ~ '-next.pem.pub') }}"
+        state: present
+
+    - name: Log in with the new key only
+      ansible.builtin.command: "{{ ssh_test }}"
+      delegate_to: localhost
+      changed_when: false
+
+- name: 3. Remove the old key from every server, and prove it is refused
+  hosts: web
+  gather_facts: false
+  vars:
+    key_dir: "{{ playbook_dir }}/../terraform/keys"
+    old_key: "{{ key_dir }}/{{ lab_env }}.pem"
+  tasks:
+    - name: Remove the old public key
+      ansible.posix.authorized_key:
+        user: ec2-user
+        # ssh-keygen -y prints the public key that belongs to a private key
+        key: "{{ lookup('pipe', 'ssh-keygen -y -f ' ~ old_key) }}"
+        state: absent
+
+    - name: Try the old key (a refusal is the success here)
+      ansible.builtin.command: >-
+        ssh -i {{ old_key }} -o IdentitiesOnly=yes -o BatchMode=yes
+        -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile={{ playbook_dir }}/.known_hosts
+        -o ConnectTimeout=10 ec2-user@{{ inventory_hostname }} true
+      delegate_to: localhost
+      register: old_try
+      changed_when: false
+      failed_when: old_try.rc == 0
+
+- name: 4. Swap the files so keys/<env>.pem is the new key
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    key_dir: "{{ playbook_dir }}/../terraform/keys"
+  tasks:
+    - name: Move the new private key over the old one
+      ansible.builtin.command: mv -f {{ key_dir }}/{{ lab_env }}-next.pem {{ key_dir }}/{{ lab_env }}.pem
+
+    # Safety net: Terraform may write its old copy of the key back (see learn/14-day-2.md). Keep this one aside.
+    - name: Keep a copy of the new key as <env>-rotated.pem
+      ansible.builtin.copy:
+        src: "{{ key_dir }}/{{ lab_env }}.pem"
+        dest: "{{ key_dir }}/{{ lab_env }}-rotated.pem"
+        mode: "0600"
+
+    - name: Delete the leftover public key file
+      ansible.builtin.file:
+        path: "{{ key_dir }}/{{ lab_env }}-next.pem.pub"
+        state: absent
+
+    - name: What is left to do
+      ansible.builtin.debug:
+        msg: >-
+          Done: keys/{{ lab_env }}.pem is the new key. Terraform still has the old one in its state and in the
+          AWS key pair (see learn/14-day-2.md, "The catch").

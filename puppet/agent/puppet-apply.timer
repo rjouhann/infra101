@@ -1,0 +1,13 @@
+# Real Puppet agents check in every 30 minutes; here every 2 so you do not wait long.
+[Unit]
+Description=Run puppet apply every 2 minutes
+
+[Timer]
+OnBootSec=1min
+# Two minutes after the previous run started.
+OnUnitActiveSec=2min
+# systemd may delay a timer by up to 1 minute by default; keep it precise for the demo.
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
