@@ -7,7 +7,8 @@ TOOL ?= ansible
 export AWS_PROFILE
 export CLOUDFLARE_API_TOKEN
 export TF_VAR_config_tool = $(TOOL)
-TF := cd terraform && terraform workspace select $(ENV) >/dev/null && terraform
+# TF_WORKSPACE picks the environment per command, so two shells can work on staging and prod at once.
+TF := cd terraform && TF_WORKSPACE=$(ENV) terraform
 
 .PHONY: init plan up configure deploy url ssh down policy
 init:

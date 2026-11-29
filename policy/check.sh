@@ -10,7 +10,8 @@ out_dir="$policy_dir/.out"          # git-ignored (see policy/.gitignore)
 mkdir -p "$out_dir"
 
 cd "$policy_dir/../terraform"
-terraform workspace select "$env_name" >/dev/null
+# TF_WORKSPACE picks the workspace for these commands only, without changing the selected one.
+export TF_WORKSPACE="$env_name"
 # The plan binary is only an intermediate file: `terraform show -json` turns it into readable JSON.
 terraform plan -input=false -lock-timeout=5m -out="$out_dir/tfplan" >/dev/null
 terraform show -json "$out_dir/tfplan" > "$out_dir/plan.json"
