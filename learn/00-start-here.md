@@ -77,7 +77,7 @@ Day 0 steps only plan or create empty infrastructure. Start with 01a.
   ```bash
   export AWS_PROFILE=<your profile>
   aws ec2 describe-instances --region eu-north-1 \
-    --filters Name=tag:project,Values=terraform-ansible-demo Name=instance-state-name,Values=pending,running,stopping,stopped \
+    --filters Name=tag:project,Values=infra101 Name=instance-state-name,Values=pending,running,stopping,stopped \
     --query 'Reservations[].Instances[].[InstanceId,InstanceType,State.Name]' --output table
   ```
   **You should see:** an empty table or no output. Any row is a machine still running: destroy it.

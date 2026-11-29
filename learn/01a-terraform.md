@@ -33,7 +33,7 @@
    ```bash
    cd terraform && TF_WORKSPACE=staging terraform state list; cd ..
    ```
-   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `terraform-ansible-demo/env/staging/`.
+   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `infra101/env/staging/`.
 6. **Plan again.** Reality now matches the code.
    ```bash
    make plan ENV=staging

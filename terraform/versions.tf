@@ -12,12 +12,12 @@ terraform {
 
   # Remote state in S3, in a versioned, private bucket.
   # make init passes the bucket name: -backend-config="bucket=$(TF_STATE_BUCKET)" (set in local.mk).
-  # Each workspace gets its own key: terraform-ansible-demo/env/<workspace>/terraform-ansible-demo/terraform.tfstate.
+  # Each workspace gets its own key: infra101/env/<workspace>/infra101/terraform.tfstate.
   # A CI runner that stays in the default workspace can pick one key per deployment:
-  #   terraform init -backend-config="bucket=..." -backend-config="key=terraform-ansible-demo/deployments/<deployment>.tfstate"
+  #   terraform init -backend-config="bucket=..." -backend-config="key=infra101/deployments/<deployment>.tfstate"
   backend "s3" {
-    key                  = "terraform-ansible-demo/terraform.tfstate"
-    workspace_key_prefix = "terraform-ansible-demo/env"
+    key                  = "infra101/terraform.tfstate"
+    workspace_key_prefix = "infra101/env"
     region               = "eu-north-1"
     encrypt              = true
     use_lockfile         = true
@@ -29,7 +29,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      project     = "terraform-ansible-demo"
+      project     = "infra101"
       environment = local.env
       managed_by  = "terraform"
     }

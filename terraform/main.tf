@@ -182,7 +182,7 @@ resource "aws_instance" "web" {
   }
 
   tags        = { Name = local.name, tool = local.tool }
-  volume_tags = { Name = local.name, project = "terraform-ansible-demo", environment = local.env }
+  volume_tags = { Name = local.name, project = "infra101", environment = local.env }
 
   lifecycle {
     ignore_changes = [ami] # a newer AL2023 release should not replace a running demo

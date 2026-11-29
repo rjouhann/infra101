@@ -27,5 +27,5 @@ resource "cloudflare_dns_record" "web" {
   content = aws_instance.web[count.index].public_ip
   ttl     = 60
   proxied = false
-  comment = "terraform-ansible-demo (${local.env}), managed by Terraform"
+  comment = "infra101 (${local.env}), managed by Terraform"
 }

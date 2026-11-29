@@ -22,7 +22,7 @@ then launches instances from that image: nginx and the page are already there at
 
 1. `packer/web.pkr.hcl` starts a temporary t3.micro from the latest Amazon Linux 2023, installs nginx,
    copies `app/index.html`, stops the machine, saves the AMI, then deletes everything temporary.
-2. Everything Packer creates is tagged `project=terraform-ansible-demo` (the AMI also `role=web-image`).
+2. Everything Packer creates is tagged `project=infra101` (the AMI also `role=web-image`).
    The IAM policy only allows acting on tagged resources.
 3. With `TOOL=packer`, Terraform picks the newest AMI tagged `role=web-image` and launches from it.
 

@@ -9,7 +9,7 @@ good_instance := {
 	"instance_type": "t3.micro",
 	"root_block_device": [{"encrypted": true}],
 	"tags": {"Name": "x"},
-	"tags_all": {"project": "terraform-ansible-demo", "environment": "staging"},
+	"tags_all": {"project": "infra101", "environment": "staging"},
 }
 
 plan_with(type, addr, after) := {"resource_changes": [{"address": addr, "type": type, "change": {"after": after}}]}

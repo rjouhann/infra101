@@ -27,7 +27,7 @@ export TF_VAR_instance_count = $(COUNT)
 # BIN=tofu: separate data dir (provider cache) and separate state key prefix, so the two tools never share state.
 ifeq ($(BIN),tofu)
 export TF_DATA_DIR = .terraform-tofu
-PREFIX_ARG = -backend-config="workspace_key_prefix=terraform-ansible-demo/tofu-env"
+PREFIX_ARG = -backend-config="workspace_key_prefix=infra101/tofu-env"
 RUN = ./opentofu/tofu.sh   # swaps in OpenTofu's own lock file for the run
 TF := TF_WORKSPACE=$(ENV) $(RUN)
 else

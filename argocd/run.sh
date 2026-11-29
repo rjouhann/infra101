@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Configure the instance of <env> with Argo CD: install k3s and Argo CD there, then tell Argo CD to deploy the
 # chart helm/hello from Git. Usage (from the repo root): ./argocd/run.sh staging
-#   ARGOCD_REPO=github (default)  Argo CD pulls https://github.com/rjouhann/terraform-ansible-demo.git
+#   ARGOCD_REPO=github (default)  Argo CD pulls https://github.com/rjouhann/infra101.git
 #   ARGOCD_REPO=local             Argo CD pulls a copy of this folder served inside the cluster (for testing
 #                                 before anything is pushed to GitHub). Re-run to publish your latest edits.
 set -euo pipefail
@@ -47,7 +47,7 @@ if [ "$ARGOCD_REPO" = local ]; then
   kubectl apply -f argocd/git-server.yaml
   kubectl -n argocd rollout status deploy/git-server --timeout=300s
 else
-  REPO_URL=https://github.com/rjouhann/terraform-ansible-demo.git   # public clone; a private repo needs a deploy key (README)
+  REPO_URL=https://github.com/rjouhann/infra101.git   # public clone; a private repo needs a deploy key (README)
 fi
 
 # 6. The Application: "deploy the chart at <repo>/helm/hello into this cluster and keep it that way".

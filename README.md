@@ -129,7 +129,7 @@ Settings live in `local.mk` (git-ignored, copy `local.mk.example`): the AWS prof
 Cloudflare token. The Makefile exports `AWS_PROFILE` and `CLOUDFLARE_API_TOKEN` to the tools.
 
 - AWS: the profile needs EC2 in eu-north-1 (instances, security groups, key pairs, default VPC) and read and write
-  on the state bucket. Resources are tagged `project=terraform-ansible-demo`.
+  on the state bucket. Resources are tagged `project=infra101`.
 - Cloudflare: the token needs Zone:Read and DNS:Edit on the zone.
 - With `SECRETS=vault` the token comes from the local dev Vault (see [vault](vault/README.md)).
 
@@ -138,8 +138,8 @@ Cloudflare token. The Makefile exports `AWS_PROFILE` and `CLOUDFLARE_API_TOKEN` 
 State is remote, in an S3 bucket you create once (eu-north-1, versioned, private), with S3 lockfile locking
 (Terraform 1.10 or newer). `make init` passes the bucket name from `local.mk`. Keys:
 
-- Terraform: `terraform-ansible-demo/env/<env>/terraform-ansible-demo/terraform.tfstate`
-- OpenTofu (`BIN=tofu`): the same under `terraform-ansible-demo/tofu-env/`, so the tools never share state.
+- Terraform: `infra101/env/<env>/infra101/terraform.tfstate`
+- OpenTofu (`BIN=tofu`): the same under `infra101/tofu-env/`, so the tools never share state.
 
 A CI runner can stay in the default workspace and set `environment`, `deployment`, `ssh_public_key` and
 `write_local_files=false` instead (see `terraform/variables.tf`). The generated private key is also in the state

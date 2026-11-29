@@ -12,9 +12,9 @@ packer {
 
 locals {
   # Tags on everything Packer creates. project matches the Terraform default_tags and the IAM policy
-  # (which only lets this key act on resources tagged project=terraform-ansible-demo).
+  # (which only lets this key act on resources tagged project=infra101).
   tags = {
-    project = "terraform-ansible-demo"
+    project = "infra101"
     role    = "web-image" # Terraform finds the newest image by this tag
   }
 }

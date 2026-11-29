@@ -29,18 +29,18 @@ The script installs k3s, Argo CD (pinned in `run.sh`) and the Application. The p
 
 ## The real setup: GitHub with a read-only deploy key
 
-The default (`ARGOCD_REPO` unset) uses `https://github.com/rjouhann/terraform-ansible-demo.git`, branch `main`. If the repo is private, give Argo CD a read-only key (run these yourself, once the repo is ready):
+The default (`ARGOCD_REPO` unset) uses `https://github.com/rjouhann/infra101.git`, branch `main`. If the repo is private, give Argo CD a read-only key (run these yourself, once the repo is ready):
 
 ```bash
 ssh-keygen -t ed25519 -N "" -f argocd/.kube/deploy-key        # a key only for this (git-ignored folder)
-gh repo deploy-key add argocd/.kube/deploy-key.pub --repo rjouhann/terraform-ansible-demo --title argocd   # read-only by default
+gh repo deploy-key add argocd/.kube/deploy-key.pub --repo rjouhann/infra101 --title argocd   # read-only by default
 kubectl -n argocd create secret generic repo-hello \
-  --from-literal=type=git --from-literal=url=git@github.com:rjouhann/terraform-ansible-demo.git \
+  --from-literal=type=git --from-literal=url=git@github.com:rjouhann/infra101.git \
   --from-file=sshPrivateKey=argocd/.kube/deploy-key
 kubectl -n argocd label secret repo-hello argocd.argoproj.io/secret-type=repository
 ```
 
-Then change `REPO_URL` in `run.sh` to the `git@github.com:...` address. With the `argocd` CLI, the Secret step is `argocd repo add git@github.com:rjouhann/terraform-ansible-demo.git --ssh-private-key-path argocd/.kube/deploy-key`.
+Then change `REPO_URL` in `run.sh` to the `git@github.com:...` address. With the `argocd` CLI, the Secret step is `argocd repo add git@github.com:rjouhann/infra101.git --ssh-private-key-path argocd/.kube/deploy-key`.
 
 ## Web UI
 
