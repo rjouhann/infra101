@@ -1,0 +1,23 @@
+- name: Install nginx
+  ansible.builtin.dnf:
+    name: nginx
+    state: present
+
+- name: Publish the Kestra logo
+  ansible.builtin.copy:
+    src: kestra-logo.svg
+    dest: /usr/share/nginx/html/kestra-logo.svg
+    mode: "0644"
+
+- name: Publish the hello-world page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /usr/share/nginx/html/index.html
+    mode: "0644"
+
+- name: Start nginx at boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+  when: not ansible_check_mode

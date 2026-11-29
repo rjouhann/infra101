@@ -1,0 +1,48 @@
+output "environment" {
+  value = local.env
+}
+
+output "public_ip" {
+  value = aws_instance.web.public_ip
+}
+
+output "url" {
+  value = "http://${cloudflare_dns_record.web.name}"
+}
+
+output "url_by_ip" {
+  value = "http://${aws_instance.web.public_ip}"
+}
+
+output "allowed_cidrs" {
+  value = local.allowed_cidrs
+}
+
+output "deployment" {
+  value = local.deployment
+}
+
+output "instance_id" {
+  value = aws_instance.web.id
+}
+
+output "security_group_id" {
+  value = aws_security_group.web.id
+}
+
+output "fqdn" {
+  value = local.fqdn
+}
+
+output "inventory" {
+  description = "Ansible inventory without the key file (Kestra adds its own)."
+  value       = local.inventory
+}
+
+output "ssh" {
+  value = "ssh -i ${abspath("${path.module}/keys/${local.deployment}.pem")} ec2-user@${aws_instance.web.public_ip}"
+}
+
+output "ansible" {
+  value = "cd ../ansible && ansible-playbook -i inventory/${local.deployment}.ini site.yml"
+}

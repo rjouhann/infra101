@@ -1,0 +1,28 @@
+- name: Kestra hello-world web server
+  hosts: web
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait for SSH on a freshly launched instance
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+  roles:
+    - webserver
+
+  post_tasks:
+    - name: Check the page answers locally
+      ansible.builtin.uri:
+        url: http://localhost/
+        return_content: true
+      register: page
+      failed_when: "'Hello' not in page.content"
+      when: not ansible_check_mode
+
+    - name: Where to look
+      ansible.builtin.debug:
+        msg: "Open http://{{ inventory_hostname }} ({{ demo_env }})"

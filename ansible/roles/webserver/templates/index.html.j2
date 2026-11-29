@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello from Kestra · {{ demo_env }}</title>
+  <style>
+    :root { --bg: #0B0B14; --panel: #15152A; --text: #F4F2FF; --muted: #A8A3C7; --violet: #8405FF; --accent: {{ demo_accent }}; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+           color: var(--text); background: radial-gradient(1200px 600px at 50% -10%, rgba(132,5,255,.35), transparent 60%), var(--bg); }
+    .card { width: 100%; max-width: 640px; background: var(--panel); border: 1px solid rgba(132,5,255,.4);
+            border-radius: 16px; padding: 40px 32px; box-shadow: 0 20px 60px rgba(132,5,255,.18); text-align: center; }
+    .logo { width: 220px; max-width: 70%; height: auto; }
+    h1 { font-size: 40px; margin: 20px 0 8px; }
+    p { color: var(--muted); margin: 0 0 20px; line-height: 1.5; }
+    #snake { width: 100%; max-width: 300px; aspect-ratio: 1; display: block; margin: 0 auto;
+             background: var(--bg); border: 1px solid rgba(132,5,255,.4); border-radius: 12px; touch-action: none; }
+    .score { margin-top: 8px; font-size: 14px; color: var(--muted); }
+    .score b { color: var(--text); }
+    footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(132,5,255,.25);
+             font-size: 11px; color: var(--muted); line-height: 1.8; }
+    footer code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); opacity: .8; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="kestra-logo.svg" alt="Kestra">
+    <h1>Hello, World!</h1>
+    <p>Provisioned with Terraform, configured with Ansible.</p>
+
+    <canvas id="snake" width="400" height="400"></canvas>
+    <div class="score">Score <b id="score">0</b> · Best <b id="best">0</b></div>
+
+    <footer>
+      <code>{{ demo_fqdn }}</code>
+      · <code>{{ demo_instance_id }}</code> ({{ demo_instance_type }})
+      · {{ demo_region }}<br>
+      Deployed {{ ansible_facts["date_time"]["iso8601"] }}
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    const N = 20, canvas = document.getElementById("snake"), ctx = canvas.getContext("2d"), C = canvas.width / N;
+    const violet = "#8405FF", accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#F2A93B";
+    const logo = new Image();
+    logo.src = "data:image/svg+xml;base64,{{ lookup('file', 'kestra-mark.svg') | b64encode }}";
+    const scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
+    let best = 0; try { best = +localStorage.getItem("kestra-snake-best") || 0; } catch (e) {}
+    bestEl.textContent = best;
+    let snake, dir, next, food, score, timer = null;
+
+    function reset() {
+      snake = [[10, 10], [9, 10], [8, 10]]; dir = [1, 0]; next = dir; score = 0; scoreEl.textContent = 0; place(); draw();
+    }
+    function place() {
+      do { food = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; }
+      while (snake.some(([x, y]) => x === food[0] && y === food[1]));
+    }
+    function draw(over) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(logo, food[0] * C - 3, food[1] * C - 3, C + 6, C + 6);
+      snake.forEach(([x, y], i) => {
+        ctx.fillStyle = i === 0 ? accent : violet;
+        ctx.globalAlpha = i === 0 ? 1 : Math.max(.45, 1 - i / (snake.length + 4));
+        ctx.beginPath(); ctx.roundRect(x * C + 1, y * C + 1, C - 2, C - 2, 5); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      if (over !== undefined || !timer) {
+        ctx.fillStyle = "rgba(11,11,20,.7)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#F4F2FF"; ctx.font = "600 20px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(over ? "Game over, press Space or tap" : "Press Space or tap to start", canvas.width / 2, canvas.height / 2);
+      }
+    }
+    function step() {
+      dir = next;
+      const head = [(snake[0][0] + dir[0] + N) % N, (snake[0][1] + dir[1] + N) % N];
+      if (snake.some(([x, y]) => x === head[0] && y === head[1])) return stop(true);
+      snake.unshift(head);
+      if (head[0] === food[0] && head[1] === food[1]) {
+        scoreEl.textContent = ++score;
+        if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("kestra-snake-best", best); } catch (e) {} }
+        place();
+      } else snake.pop();
+      draw();
+    }
+    function start() { if (timer) return; reset(); timer = setInterval(step, 110); draw(); }
+    function stop(over) { clearInterval(timer); timer = null; draw(over); }
+    function turn(d) { if (d[0] !== -dir[0] || d[1] !== -dir[1]) next = d; }
+
+    const keys = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+    document.addEventListener("keydown", e => {
+      if (e.key === " ") { e.preventDefault(); start(); return; }
+      const d = keys[e.key] || keys[e.key.toLowerCase()];
+      if (d && timer) { e.preventDefault(); turn(d); }
+    });
+    let t0 = null;
+    canvas.addEventListener("pointerdown", e => { t0 = [e.clientX, e.clientY]; });
+    canvas.addEventListener("pointerup", e => {
+      if (!t0) return;
+      const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
+      if (!timer || Math.max(Math.abs(dx), Math.abs(dy)) < 20) return start();
+      turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+    });
+    logo.onload = () => reset();
+    reset();
+  })();
+  </script>
+</body>
+</html>

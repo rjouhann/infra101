@@ -1,0 +1,9 @@
+terraform/.terraform/
+terraform/terraform.tfstate*
+terraform/terraform.tfstate.d/
+terraform/keys/
+ansible/inventory/*.ini
+ansible/.known_hosts
+terraform/*.tfplan
+.tfstate-local-backup*/
+.DS_Store
