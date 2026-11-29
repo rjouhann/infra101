@@ -1,0 +1,183 @@
+# Terraform in CI: plan on every pull request, apply/destroy only by hand.
+#
+# - Pull request: for staging and prod, check formatting, validate, plan, run the policy rules (policy/*.rego)
+#   and post ONE comment per environment with the result. Nothing is ever applied from a pull request.
+# - Manual run (Actions tab > Run workflow): plan, apply or destroy one environment.
+#   Prod waits for an approval, through the GitHub environment named "production" (you create it once, see docs/ci.md).
+#
+# Only Terraform runs here. Ansible / Puppet / Chef configuration is NOT run in CI: it needs SSH to the
+# instance, and the security group only lets your own IP in.
+#
+# One-time setup (docs/ci.md): repo variables AWS_ROLE_ARN and TF_STATE_BUCKET, repo secret CLOUDFLARE_API_TOKEN.
+name: terraform
+
+on:
+  pull_request:
+    paths: ["terraform/**", "policy/**", "app/**"]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment
+        type: choice
+        options: [staging, prod]
+        default: staging
+      action:
+        description: What to run
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+      tool:
+        description: Configuration tool of the instance (one per instance)
+        type: choice
+        options: [ansible, puppet, chef, helm, argocd, packer]
+        default: ansible
+
+# "id-token: write" lets the job ask GitHub for a short-lived token that AWS trusts (OIDC): no AWS key is stored.
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+env:
+  AWS_REGION: eu-north-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  CONFTEST_VERSION: "0.56.0"
+  # The Terraform variables of terraform/variables.tf that CI sets:
+  TF_VAR_write_local_files: "false" # no key file or Ansible inventory written on the runner
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  # ---------------------------------------------------------------- pull request: plan + policy + comment
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [staging, prod]
+    # Two runs on the same environment never overlap (they would fight for the state lock).
+    concurrency: terraform-${{ matrix.env }}
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2" # versions.tf asks for >= 1.10 (S3 lockfile locking)
+          terraform_wrapper: false # plain terraform output, easier to save in files
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: |
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          # The workspace is the environment. Create it the first time (make init does the same locally).
+          terraform workspace select -or-create "${{ matrix.env }}"
+
+      - name: Validate
+        run: terraform validate
+
+      # With no ssh_public_key, Terraform generates a key pair in the plan: fine for a plan, nothing is applied.
+      - name: Plan
+        env:
+          TF_WORKSPACE: ${{ matrix.env }}
+        run: |
+          terraform plan -lock-timeout=5m -out=tfplan -no-color | tee plan.txt
+          terraform show -json tfplan > plan.json
+
+      - name: Install conftest
+        working-directory: .
+        run: |
+          curl -sSfL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" conftest
+
+      # deny rules make conftest exit 1. We keep the result, post the comment first, then fail the job at the end.
+      - name: Policy check
+        id: policy
+        run: |
+          set +e
+          "$RUNNER_TEMP/conftest" test --policy ../policy --no-color plan.json > policy.txt 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Write the comment
+        if: always()
+        run: |
+          {
+            echo "### Terraform plan: \`${{ matrix.env }}\`"
+            echo
+            echo "**Plan:** $(grep -E '^(Plan:|No changes)' plan.txt | head -1 || true)"
+            echo
+            if [ "${{ steps.policy.outputs.exit }}" = "0" ]; then echo "**Policy:** passed"; else echo "**Policy:** FAILED"; fi
+            echo
+            echo '```'
+            tail -n 40 policy.txt 2>/dev/null || true
+            echo '```'
+            echo
+            echo "<details><summary>Full plan</summary>"
+            echo
+            echo '```hcl'
+            head -c 50000 plan.txt 2>/dev/null || true
+            echo '```'
+            echo "</details>"
+          } > comment.md
+
+      # One comment per environment, updated on each push (same header = same comment).
+      - uses: marocchino/sticky-pull-request-comment@v2
+        if: always()
+        with:
+          header: terraform-${{ matrix.env }}
+          path: terraform/comment.md
+
+      - name: Fail on policy deny
+        if: steps.policy.outputs.exit != '0'
+        run: |
+          echo "::error::Policy check failed for ${{ matrix.env }}: see the pull request comment."
+          exit 1
+
+  # ---------------------------------------------------------------- manual: plan / apply / destroy
+  run:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # prod uses the GitHub environment "production": a required reviewer must approve before the job starts.
+    environment: ${{ inputs.env == 'prod' && 'production' || '' }}
+    concurrency: terraform-${{ inputs.env }}
+    env:
+      TF_VAR_config_tool: ${{ inputs.tool }}
+      TF_WORKSPACE: ""
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
+      - name: Init
+        run: |
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          terraform workspace select -or-create "${{ inputs.env }}"
+
+      - name: Plan
+        run: terraform plan -lock-timeout=5m -no-color -out=tfplan ${{ inputs.action == 'destroy' && '-destroy' || '' }}
+
+      # The saved plan is applied as is: what you read above is what runs. There is no apply on merge.
+      - name: Apply
+        if: inputs.action == 'apply' || inputs.action == 'destroy'
+        run: terraform apply -auto-approve -lock-timeout=5m -no-color tfplan
