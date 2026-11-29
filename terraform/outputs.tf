@@ -50,3 +50,8 @@ output "ssh" {
 output "ansible" {
   value = "cd ../ansible && ansible-playbook -i inventory/${local.deployment}.ini site.yml"
 }
+
+output "vault_message" {
+  description = "Message read from Vault (empty when use_vault is false)."
+  value       = local.vault_message
+}

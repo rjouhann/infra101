@@ -181,6 +181,18 @@ resource "local_file" "inventory" {
   EOT
 }
 
+# --- Optional: a message read from Vault (only when use_vault = true) ---------------------------------------
+# Caveat: a value read by a provider is stored in the Terraform state. Fine for a greeting, not for a password.
+data "vault_kv_secret_v2" "page" {
+  count = var.use_vault ? 1 : 0
+  mount = "secret"
+  name  = "lab/page"
+}
+
+locals {
+  vault_message = var.use_vault ? nonsensitive(data.vault_kv_secret_v2.page[0].data["message"]) : "" # the provider marks all Vault data sensitive; this is a greeting
+}
+
 # --- Host file for the tools that are not Ansible (puppet/run.sh, chef/run.sh, ... source it) ------------
 resource "local_file" "host_env" {
   count           = var.write_local_files ? 1 : 0
@@ -199,5 +211,6 @@ resource "local_file" "host_env" {
     LAB_REGION=${var.region}
     LAB_TOOL=${local.tool}
     LAB_DEPLOYED_AT=${terraform_data.deployed_at.output}
+    LAB_MESSAGE=${local.vault_message}
   EOT
 }

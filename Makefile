@@ -3,17 +3,39 @@
 ENV ?= staging
 # TOOL: ansible | puppet | chef | helm | argocd | packer (one tool per instance)
 TOOL ?= ansible
+# BIN: terraform | tofu (OpenTofu, see docs/opentofu.md). Each has its own state key and provider cache.
+BIN ?= terraform
+# SECRETS: local (token from local.mk) | vault (token read from the dev Vault, see vault/README.md)
+SECRETS ?= local
 -include local.mk
 export AWS_PROFILE
 export CLOUDFLARE_API_TOKEN
+
+# With SECRETS=vault the token comes from Vault. "override" makes it win over the value local.mk just set.
+ifeq ($(SECRETS),vault)
+VAULT_ADDR  := http://127.0.0.1:8200
+VAULT_TOKEN := dev-only-token
+export VAULT_ADDR VAULT_TOKEN
+override CLOUDFLARE_API_TOKEN := $(shell docker exec -e VAULT_ADDR=$(VAULT_ADDR) -e VAULT_TOKEN=$(VAULT_TOKEN) lab-vault vault kv get -field=api_token secret/lab/cloudflare 2>/dev/null)
+export TF_VAR_use_vault = true
+endif
 export TF_VAR_config_tool = $(TOOL)
 # TF_WORKSPACE picks the environment per command, so two shells can work on staging and prod at once.
-TF := cd terraform && TF_WORKSPACE=$(ENV) terraform
+# BIN=tofu: separate data dir (provider cache) and separate state key prefix, so the two tools never share state.
+ifeq ($(BIN),tofu)
+export TF_DATA_DIR = .terraform-tofu
+PREFIX_ARG = -backend-config="workspace_key_prefix=terraform-ansible-demo/tofu-env"
+RUN = ./opentofu/tofu.sh   # swaps in OpenTofu's own lock file for the run
+TF := TF_WORKSPACE=$(ENV) $(RUN)
+else
+RUN = cd terraform && $(BIN)
+TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
+endif
 
-.PHONY: init plan up configure deploy url ssh down policy drift
+.PHONY: init plan up configure deploy url ssh down policy vault-up vault-down drift
 init:
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
-	cd terraform && terraform init -upgrade -backend-config="bucket=$(TF_STATE_BUCKET)" && (terraform workspace new staging || true) && (terraform workspace new prod || true)
+	($(RUN) init -upgrade -backend-config="bucket=$(TF_STATE_BUCKET)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
 plan:       ; $(TF) plan
 up:
 	@echo "Tool: $(TOOL) (changing the tool of an existing $(ENV) replaces its instance)"
@@ -37,3 +59,10 @@ drift:  # plan only: exit code 0 = no drift, 2 = the infrastructure differs from
 	if [ $$code -eq 0 ]; then echo "No drift ($(ENV))"; \
 	elif [ $$code -eq 2 ]; then echo "Drift found ($(ENV)): run make plan ENV=$(ENV) to see it"; \
 	else echo "Error ($(ENV)): run make plan ENV=$(ENV) to see why"; exit 1; fi
+
+# Local Vault (dev mode, in memory): start, wait until it answers, then write the lab's secrets into it.
+vault-up:
+	docker compose -f vault/compose.yml up -d
+	@until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status >/dev/null 2>&1; do sleep 1; done
+	./vault/seed.sh
+vault-down: ; docker compose -f vault/compose.yml down

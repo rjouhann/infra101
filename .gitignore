@@ -11,3 +11,4 @@ terraform/*.tfplan
 local.mk
 puppet/.known_hosts
 chef/.known_hosts
+terraform/.terraform-tofu/
