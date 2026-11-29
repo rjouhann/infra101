@@ -14,7 +14,7 @@ Actions tab > terraform > Run workflow: pick `env`, `action` (plan, apply or des
 
 ## No stored AWS key: OIDC
 
-A long-lived access key in a GitHub secret can leak and never expires. With OIDC, each run gets a short-lived token from GitHub and trades it for temporary AWS credentials (1 hour) by assuming the role `tf-lab-github`. The role trusts only this repository. The only stored secret left is the Cloudflare token.
+A long-lived access key in a GitHub secret can leak and never expires. With OIDC, each run gets a short-lived token from GitHub and trades it for temporary AWS credentials (1 hour) by assuming the role `infra101-github`. The role trusts only this repository. The only stored secret left is the Cloudflare token.
 
 ## Drift (`drift.yml`)
 
