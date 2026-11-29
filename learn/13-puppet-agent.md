@@ -1,10 +1,11 @@
 # 13. Puppet agent on a schedule
 
 > **You will learn:** how a server that checks in every few minutes puts back anything changed by hand. This is the "pull and correct" behaviour that makes Puppet different from a tool you run when you remember to.
-> **Time:** about 15 minutes · **Cost:** about $0.01 per hour while it runs (t3.micro) · **Creates in AWS:** one t3.micro instance, a security group, a key pair, and a Cloudflare record (the same as step 02)
+> **Time:** about 15 minutes · **Cost:** about 1 cent per hour (t3.micro) · **Creates in AWS:** one t3.micro instance, a security group, a key pair, and a Cloudflare record (the same as step 02)
 
 ## Before you start
-- Quick start in the README done, and the Puppet step ([puppet/README.md](../puppet/README.md)) understood. You do not need to have run it before.
+- The one-time setup in [00 Start here](00-start-here.md). Step [02 Puppet](02-puppet.md) is useful background but not required.
+- Reference: [puppet/README.md](../puppet/README.md).
 - Nothing else to install: Puppet runs on the instance.
 
 ## Steps
@@ -76,3 +77,5 @@ make down ENV=staging TOOL=puppet
 2. The timer applies the copy of the code that is on the server. Your laptop's folder is only copied by `make configure`.
 3. Certificates for each agent, catalogs compiled centrally, PuppetDB for reports and facts, and code delivered from Git (r10k or Code Manager).
 </details>
+
+Next: [14 Day 2](14-day-2.md).

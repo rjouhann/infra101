@@ -30,7 +30,7 @@
    ```bash
    make plan ENV=staging
    ```
-   **You should see:** something like `~ update in-place` on `aws_instance.web`, with the `owner` tag shown as removed. The summary line should read `1 to change`.
+   **You should see:** something like `~ update in-place` on `aws_instance.web[0]`, with the `owner` tag shown as removed. The summary line should read `1 to change`.
 6. **Fix it.** Applying the code removes what is not in the code.
    ```bash
    make up ENV=staging

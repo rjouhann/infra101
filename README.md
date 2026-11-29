@@ -54,9 +54,9 @@ Each walkthrough is the guided path; the tool README is the reference.
 | 9 | [Drift](learn/09-drift.md) | [docs/ci.md](docs/ci.md#drift-driftyml) | Detect real infrastructure that no longer matches the code | `make drift ENV=staging` | none (plan only) | under 1 min |
 | 10 | [Vault](learn/10-vault.md) | [vault/](vault/README.md) | Secrets fetched when needed, not kept in files | `make vault-up`, then `make plan ENV=prod SECRETS=vault` | none (Docker locally) | 1 min |
 | 11 | [OpenTofu](learn/11-opentofu.md) | [docs/opentofu.md](docs/opentofu.md) | The open-source Terraform fork, same code | `make init BIN=tofu`, then `make plan BIN=tofu` | none (plan only) | 1 min |
-| 12 | [Pipeline: Packer, Terraform, Ansible](learn/12-pipeline.md) | | Chain the tools: bake, provision, finish | see the walkthrough | | |
-| 13 | [Puppet agent on a schedule](learn/13-puppet-agent.md) | | Pull model for real: an agent that checks in | see the walkthrough | | |
-| 14 | [Day 2: patch, rotate a key, scale to two](learn/14-day-2.md) | | What most of the work is after the first deploy | see the walkthrough | | |
+| 12 | [Pipeline: Packer, Terraform, Ansible](learn/12-pipeline.md) | | Chain the tools: Packer bakes, Terraform provisions, Ansible finishes | see the walkthrough | | |
+| 13 | [Puppet agent on a schedule](learn/13-puppet-agent.md) | | Pull model for real: a timer on the server re-runs Puppet every 2 minutes and undoes hand edits | `make puppet-agent ENV=staging` | t3.micro, 8 GB | 15 min |
+| 14 | [Day 2: patch, rotate a key, scale to two](learn/14-day-2.md) | | Day 2: scale to two servers, patch them one at a time, rotate the SSH key without lockout | `make deploy ENV=staging COUNT=2`, `make patch`, `make rotate-key` | 2 x t3.micro, 8 GB | 25 min |
 
 Steps 1 to 6 create a real instance: run `make down` for the same `ENV` and `TOOL` when you are done. Steps 7 to 11
 only plan, so they cost nothing, but they need an environment that already exists to compare against (drift) or at
@@ -139,7 +139,7 @@ for the others.
 
 ## DNS
 
-Terraform creates `<env>.demo.rjouhann.net` in Cloudflare: an A record, DNS only, TTL 60, pointing at the instance.
+Terraform creates `<env>.demo.rjouhann.net` in Cloudflare (one A record per instance when `COUNT` is above 1): an A record, DNS only, TTL 60, pointing at the instance.
 It is not proxied on purpose: Cloudflare's proxy would connect from its own IPs, which the security group refuses.
 
 ## Settings
@@ -182,6 +182,9 @@ Run everything as `make <target>`, with variables after it.
 | `drift` | Plan only: reports no drift, drift or an error |
 | `image` | Bake the AMI used by `TOOL=packer` |
 | `image-clean` | Deregister every baked AMI and delete its snapshots (asks first) |
+| `puppet-agent` | Install a systemd timer on the instance that re-runs `puppet apply` every 2 minutes (`TOOL=puppet`) |
+| `patch` | Ansible: apply security updates one server at a time, reboot only if needed (`TOOL=ansible`) |
+| `rotate-key` | Ansible: replace the SSH key on every server of `ENV`, removing the old one last (`TOOL=ansible`) |
 | `vault-up` | Start a local dev Vault in Docker and write the lab's secrets |
 | `vault-down` | Stop Vault and forget everything |
 
@@ -193,6 +196,7 @@ Variables:
 | `TOOL` | `ansible`, `puppet`, `chef`, `helm`, `argocd`, `packer` | `ansible` |
 | `BIN` | `terraform` or `tofu` | `terraform` |
 | `SECRETS` | `local` (token from `local.mk`) or `vault` | `local` |
+| `COUNT` | Number of servers, 1 to 3, `TOOL=ansible` only. Give the same `COUNT` to `plan` and `up`; `down` does not need it | `1` |
 | `ARGOCD_REPO` | `local` serves a snapshot of this folder to Argo CD instead of GitHub | unset (GitHub) |
 | `YES` | `1` skips the question in `image-clean` | unset |
 
@@ -202,7 +206,8 @@ Instances cost money while they run, and each one needs its own `TOOL` to be des
 
 ```bash
 make down ENV=staging TOOL=ansible    # use the TOOL you deployed with
-make down ENV=prod TOOL=ansible
+make down ENV=prod TOOL=ansible      # no COUNT needed: down removes every server in the state
+rm -f terraform/keys/<env>-rotated.pem   # after step 14, for the env you used
 make image-clean                      # baked AMIs and their snapshots (small monthly cost while they exist)
 make vault-down                       # local Vault, if you started it
 ```

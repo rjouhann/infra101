@@ -14,7 +14,7 @@ Terraform **plan**, before anything is created, so a bad change is stopped early
 ## Files
 
 - `terraform.rego`: the 5 rules (allowed instance types, no SSH open to 0.0.0.0/0, encrypted root disk,
-  `project` tag, warning for t3.medium in prod). Every message names the resource, e.g. `aws_instance.web`.
+  `project` tag, warning for t3.medium in prod). Every message names the resource, e.g. `aws_instance.web[0]` (the instance has an index because it uses `count`).
 - `terraform_test.rego`: unit tests with tiny fake plans (pass and fail cases). Run `opa test policy/ -v`.
 - `check.sh <env>`: plans the environment (nothing is applied), converts the plan to JSON in `policy/.out/`
   (git-ignored) and runs conftest. Its exit code is conftest's.
@@ -38,6 +38,6 @@ export AWS_PROFILE=... CLOUDFLARE_API_TOKEN=...   # `make policy` does this from
 1. Run `./policy/check.sh staging`: it passes.
 2. The instance type comes from `local.tools` in `terraform/variables.tf` (not from a variable). Temporarily change
    `ansible = { instance_type = "t3.micro", ... }` to `"t3.large"`.
-3. Run the check again: it fails with `aws_instance.web: instance type "t3.large" is not allowed`.
+3. Run the check again: it fails with `aws_instance.web[0]: instance type "t3.large" is not allowed`.
 4. Revert the change (`git checkout terraform/variables.tf`) and see it pass again.
 5. Bonus: add `t3.large` to `allowed_types` in `terraform.rego`, rerun, and see how a policy change is itself a reviewed code change.

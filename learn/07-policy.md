@@ -28,7 +28,7 @@
    ```bash
    make policy ENV=staging
    ```
-   **You should see:** `FAIL - ... aws_instance.web: instance type "t3.large" is not allowed (use t3.micro, t3.small or t3.medium)`, and `make` ends with an error.
+   **You should see:** `FAIL - ... aws_instance.web[0]: instance type "t3.large" is not allowed (use t3.micro, t3.small or t3.medium)`, and `make` ends with an error.
 6. **Undo the edit.** Change `"t3.large"` back to `"t3.micro"` by hand and run `make policy ENV=staging` once more.
    **You should see:** the pass line again.
 

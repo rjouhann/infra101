@@ -87,9 +87,9 @@ Run the commands from the repo root. If output differs a little (times, IDs, IPs
 | 09 | [Drift](09-drift.md) | Yes (staging) |
 | 10 | [Vault](10-vault.md) | No (Docker locally) |
 | 11 | [OpenTofu](11-opentofu.md) | No, plan only |
-| 12 | [Pipeline: Packer, Terraform, Ansible](12-pipeline.md) | Scenario, being written |
-| 13 | [Puppet agent on a schedule](13-puppet-agent.md) | Scenario, being written |
-| 14 | [Day 2: patch, rotate a key, scale to two](14-day-2.md) | Scenario, being written |
+| 12 | [Pipeline: Packer, Terraform, Ansible](12-pipeline.md) | Scenario |
+| 13 | [Puppet agent on a schedule](13-puppet-agent.md) | Yes |
+| 14 | [Day 2: patch, rotate a key, scale to two](14-day-2.md) | Yes (two machines) |
 
 Steps 01 to 11 are the guided path. Steps 12 to 14 are scenarios that chain what you learned.
 
