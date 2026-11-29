@@ -7,3 +7,4 @@ ansible/.known_hosts
 terraform/*.tfplan
 .tfstate-local-backup*/
 .DS_Store
+local.mk

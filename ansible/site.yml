@@ -1,4 +1,4 @@
-- name: Kestra hello-world web server
+- name: Hello-world web server
   hosts: web
   become: true
   gather_facts: false

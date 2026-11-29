@@ -29,7 +29,7 @@ data "aws_ssm_parameter" "al2023" {
 }
 
 # --- SSH key. Locally Terraform generates one per workspace, written to keys/<deployment>.pem (and kept in
-# the local state). Kestra passes its own public key instead.
+# the state). A CI runner can pass its own public key instead.
 resource "tls_private_key" "ssh" {
   count     = var.ssh_public_key == "" ? 1 : 0
   algorithm = "ED25519"

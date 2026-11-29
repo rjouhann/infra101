@@ -11,13 +11,13 @@ variable "domain" {
 }
 
 variable "environment" {
-  description = "staging or prod. Empty = the current workspace (local use). Kestra sets it, since it runs in the default workspace."
+  description = "staging or prod. Empty = the current workspace (local use). A CI runner that stays in the default workspace sets it."
   type        = string
   default     = ""
 }
 
 variable "deployment" {
-  description = "Names the resources (kestra-demo-<deployment>) and the DNS record (<deployment>.demo.<domain>). Empty = the environment."
+  description = "Names the resources (tf-ansible-<deployment>) and the DNS record (<deployment>.demo.<domain>). Empty = the environment."
   type        = string
   default     = ""
 }
@@ -29,7 +29,7 @@ variable "ssh_public_key" {
 }
 
 variable "write_local_files" {
-  description = "Write keys/<deployment>.pem and ../ansible/inventory/<deployment>.ini for make. Kestra sets false."
+  description = "Write keys/<deployment>.pem and ../ansible/inventory/<deployment>.ini for make. A CI runner sets false."
   type        = bool
   default     = true
 }
@@ -61,6 +61,6 @@ locals {
   known      = contains(keys(local.environments), local.env)
   settings   = local.known ? local.environments[local.env] : local.environments.staging # plan is refused below anyway
   deployment = var.deployment != "" ? var.deployment : local.env
-  name       = "kestra-demo-${local.deployment}"
+  name       = "tf-ansible-${local.deployment}"
   fqdn       = "${local.deployment}.demo.${var.domain}"
 }

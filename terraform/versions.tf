@@ -9,10 +9,10 @@ terraform {
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.0" }
   }
 
-  # Remote state in S3, in the bucket kestra-demo-lab-tfstate-<account id> (versioned, private).
-  # The Makefile passes the bucket name at init: -backend-config="bucket=...".
+  # Remote state in S3, in a versioned, private bucket.
+  # make init passes the bucket name: -backend-config="bucket=$(TF_STATE_BUCKET)" (set in local.mk).
   # Each workspace gets its own key: terraform-ansible-demo/env/<workspace>/terraform-ansible-demo/terraform.tfstate.
-  # Kestra stays in the default workspace and picks one key per deployment:
+  # A CI runner that stays in the default workspace can pick one key per deployment:
   #   terraform init -backend-config="bucket=..." -backend-config="key=terraform-ansible-demo/deployments/<deployment>.tfstate"
   backend "s3" {
     key                  = "terraform-ansible-demo/terraform.tfstate"

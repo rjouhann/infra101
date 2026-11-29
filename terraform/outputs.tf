@@ -35,7 +35,7 @@ output "fqdn" {
 }
 
 output "inventory" {
-  description = "Ansible inventory without the key file (Kestra adds its own)."
+  description = "Ansible inventory without the key file (a CI runner adds its own)."
   value       = local.inventory
 }
 

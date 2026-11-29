@@ -1,7 +1,7 @@
 # --- DNS: <env>.demo.rjouhann.net -> the instance, in Cloudflare -------------------------------------
 # DNS only (not proxied): a proxied record would send traffic from Cloudflare's IPs, which the
 # security group refuses, since only your IP may connect.
-# The provider reads CLOUDFLARE_API_TOKEN (the Makefile takes it from the Bitwarden item "Cloudflare").
+# The provider reads CLOUDFLARE_API_TOKEN (the Makefile takes it from local.mk).
 # The token needs Zone:Read and DNS:Edit on the zone.
 
 provider "cloudflare" {}

@@ -1,0 +1,11 @@
+# Copy to local.mk (git-ignored) and fill in. make reads it before every target.
+
+# AWS profile with the permissions described in the README.
+AWS_PROFILE = my-aws-profile
+
+# Existing S3 bucket for the Terraform state (versioned, private), in eu-north-1.
+TF_STATE_BUCKET = my-terraform-state-bucket
+
+# Cloudflare API token with Zone:Read and DNS:Edit on the zone. Any command that prints it works, e.g.:
+#   CLOUDFLARE_API_TOKEN := $(shell security find-generic-password -s cloudflare-api-token -w)
+CLOUDFLARE_API_TOKEN =
