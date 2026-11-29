@@ -80,7 +80,7 @@
     - name: Move the new private key over the old one
       ansible.builtin.command: mv -f {{ key_dir }}/{{ lab_env }}-next.pem {{ key_dir }}/{{ lab_env }}.pem
 
-    # Safety net: Terraform may write its old copy of the key back (see learn/14-day-2.md). Keep this one aside.
+    # Safety net: Terraform may write its old copy of the key back (see learn/07-operate.md). Keep this one aside.
     - name: Keep a copy of the new key as <env>-rotated.pem
       ansible.builtin.copy:
         src: "{{ key_dir }}/{{ lab_env }}.pem"
@@ -96,4 +96,4 @@
       ansible.builtin.debug:
         msg: >-
           Done: keys/{{ lab_env }}.pem is the new key. Terraform still has the old one in its state and in the
-          AWS key pair (see learn/14-day-2.md, "The catch").
+          AWS key pair (see learn/07-operate.md, "The catch").

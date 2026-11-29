@@ -35,4 +35,4 @@ export AWS_PROFILE=... CLOUDFLARE_API_TOKEN=...   # `make policy` does this from
 4. Revert (`git checkout terraform/variables.tf`) and see it pass.
 5. Bonus: add `t3.large` to `allowed_types` in `terraform.rego` and rerun. A policy change is itself a reviewed code change.
 
-Walkthrough: [learn/07-policy.md](../learn/07-policy.md).
+Walkthrough: [learn/02-policy.md](../learn/02-policy.md).

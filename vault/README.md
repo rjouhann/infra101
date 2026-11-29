@@ -30,4 +30,4 @@ docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=dev-only-token la
 With a local `vault` CLI: `export VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=dev-only-token; vault kv get secret/lab/page`.
 For the web UI, open http://127.0.0.1:8200 and sign in with the token.
 
-Walkthrough: [learn/10-vault.md](../learn/10-vault.md).
+Walkthrough: [learn/08-drift-ci-secrets.md](../learn/08-drift-ci-secrets.md).

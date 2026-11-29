@@ -35,4 +35,4 @@ The page answers on the instance's IP, port 80. `run.sh` passes the page with `-
 3. `helm history hello` lists revisions. `helm rollback hello 1` goes back to the first.
 4. `helm template hello helm/hello -f helm/hello/values-prod.yaml` prints the YAML Helm would send, without installing.
 
-Walkthrough: [learn/05-helm.md](../learn/05-helm.md).
+Walkthrough: [learn/06-kubernetes.md](../learn/06-kubernetes.md).

@@ -51,4 +51,4 @@ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.pas
 
 Log in as `admin` with that password (the second command only prints it in your terminal).
 
-Walkthrough: [learn/06-argocd.md](../learn/06-argocd.md).
+Walkthrough: [learn/06-kubernetes.md](../learn/06-kubernetes.md).

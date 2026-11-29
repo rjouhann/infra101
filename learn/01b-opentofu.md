@@ -1,0 +1,110 @@
+# 01b. OpenTofu: the same steps, the open-source fork (Day 0)
+
+> **You will learn:** that OpenTofu runs the same code with the same commands, and how it differs from Terraform.
+> **Time:** about 10 minutes · **Cost:** about 1 cent per hour (t3.micro) · **Creates in AWS:** the same as 01a: 1 EC2 instance, a security group, a key pair, plus a DNS record
+
+## Before you start
+- Step [01a Terraform](01a-terraform.md) done, and `make down ENV=staging` run for it.
+- `brew install opentofu`, and the one-time setup in [00 Start here](00-start-here.md).
+- Like 01a, this is Day 0: stop after `make up`. Nothing configures the server.
+
+## Steps
+`BIN=tofu` on every command picks OpenTofu. It has its own provider cache, state path and lock file.
+1. **Check the tool.**
+   ```bash
+   tofu version
+   ```
+   **You should see:** `OpenTofu v1.` and a version number.
+2. **Initialize.**
+   ```bash
+   make init BIN=tofu
+   ```
+   **You should see:** `OpenTofu has been successfully initialized!`
+3. **Plan.**
+   ```bash
+   make plan ENV=staging BIN=tofu
+   ```
+   **You should see:** `Plan: 9 to add, 0 to change, 0 to destroy.` The same plan as Terraform.
+4. **Apply.** Type `yes` when asked.
+   ```bash
+   make up ENV=staging BIN=tofu
+   ```
+   **You should see:** `Apply complete! Resources: 9 added, 0 changed, 0 destroyed.`
+5. **Read the outputs.**
+   ```bash
+   make url ENV=staging BIN=tofu
+   ```
+   **You should see:** `http://staging.demo.rjouhann.net`. Port 80 does not answer yet: configuration is Day 1.
+6. **Compare the state locations.** Use your bucket name from `local.mk`.
+   ```bash
+   aws s3 ls s3://<your state bucket>/terraform-ansible-demo/
+   ```
+   **You should see:** two prefixes: `env/` (Terraform) and `tofu-env/` (OpenTofu).
+7. **See the two lock files.**
+   ```bash
+   ls -a terraform | grep lock
+   ```
+   **You should see:** `.terraform.lock.hcl` and `.terraform.lock.tofu.hcl`.
+
+## Break it on purpose
+1. Deploy with Terraform (`make up ENV=staging`), then plan with OpenTofu.
+   ```bash
+   make plan ENV=staging BIN=tofu
+   ```
+   **You should see:** `Plan: 9 to add` for servers that already exist: OpenTofu has its own empty state. Never apply with both tools on one environment: you would create everything twice. Run `make down ENV=staging` to clean the Terraform copy.
+
+## Terraform vs OpenTofu: the main differences
+
+| | Terraform | OpenTofu |
+|---|---|---|
+| Licence | Business Source License 1.1 since August 2023 | MPL 2.0, open source |
+| Owner | HashiCorp, now part of IBM (deal closed February 2025) | A Linux Foundation project, with a public RFC process |
+| Registry | registry.terraform.io | The OpenTofu Registry |
+| Commercial platform | HCP Terraform | None of its own: use a third-party platform |
+
+Features OpenTofu added that Terraform's open CLI did not have at the time of writing:
+
+| Feature | OpenTofu since |
+|---|---|
+| Client-side state encryption | 1.7 |
+| Early evaluation (variables and locals in backend and module sources) | 1.8 |
+| Provider `for_each` | 1.9 |
+| `-exclude` flag | 1.9 |
+
+Check Terraform's release notes before you rely on a gap: Terraform adds features too (both now support ephemeral resources, for example).
+
+- **Same code:** both read `.tf` files with the same providers. Each project adds features, so newer syntax can work in only one.
+- **State:** OpenTofu reads state written by Terraform up to 1.5.x. Later Terraform versions are not covered by that promise. Migrate by backing up state, running `tofu init` and checking that `plan` shows no changes.
+- **For a buyer:** the choice is licence, vendor risk and features. The BSL limits some commercial use, such as competing products. OpenTofu stays open source under neutral governance. Terraform comes with HashiCorp's commercial products and support.
+
+Sources: opentofu.org docs (what's new, FAQ, migration), the OpenTofu repository licence file, HashiCorp's BSL FAQ and IBM's announcement.
+
+## What just happened
+- You ran the same code with a different program and got the same plan and the same infrastructure.
+- `BIN=tofu` keeps a separate state path (`tofu-env/`) and provider cache, so trying it is safe.
+- `opentofu/tofu.sh` swaps in OpenTofu's lock file for each run, then puts Terraform's back. The two tools record providers under different registry names.
+
+## In real life
+- Teams choose by licence, support and tooling. The code is nearly the same, so switching is a project, not a rewrite.
+- Many pipelines let a variable pick the binary, as `BIN` does here.
+- Words to know: **fork**, **BSL**, **MPL**, **state encryption**, **provider registry**.
+
+## Clean up
+```bash
+make down ENV=staging BIN=tofu
+```
+Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
+
+## Check yourself
+1. Why did OpenTofu appear?
+2. Why does the lab keep separate state for the two tools?
+3. Name one feature OpenTofu has that Terraform does not.
+
+<details><summary>Answers</summary>
+
+1. HashiCorp changed Terraform's licence in 2023 and the community forked the last open version.
+2. So the tools never share or overwrite each other's state, and nothing is created twice.
+3. Client-side state encryption, provider `for_each` or the `-exclude` flag.
+</details>
+
+Next: [02 Policy](02-policy.md).

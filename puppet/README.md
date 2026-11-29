@@ -35,6 +35,6 @@ make down ENV=prod TOOL=puppet        # destroy when done
 
 ## On a schedule
 
-`make puppet-agent ENV=prod` installs a systemd timer that re-runs `puppet apply` every 2 minutes and puts back anything changed by hand. See [learn/13-puppet-agent.md](../learn/13-puppet-agent.md).
+`make puppet-agent ENV=prod` installs a systemd timer that re-runs `puppet apply` every 2 minutes and puts back anything changed by hand. See [learn/04-puppet-chef.md](../learn/04-puppet-chef.md).
 
-Walkthrough: [learn/02-puppet.md](../learn/02-puppet.md).
+Walkthrough: [learn/04-puppet-chef.md](../learn/04-puppet-chef.md).

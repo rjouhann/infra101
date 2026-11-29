@@ -1,13 +1,13 @@
-# 14. Day 2: patch, rotate a key, scale to two
+# 07. Operate: patch, scale, rotate a key (Day 2)
 
 > **You will learn:** the three jobs that start once a server is live: patching without downtime, replacing its SSH key without lockout, and adding a second server. Each has a catch: Terraform and reality can drift apart.
 > **Time:** about 25 minutes · **Cost:** about 2 cents per hour (two t3.micro) · **Creates in AWS:** 2 t3.micro instances, one security group, one key pair, two Cloudflare records
 
-Day 0 is creating the infrastructure, Day 1 configuring it, Day 2 operating it.
+Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
 
 ## Before you start
 - The one-time setup in [00 Start here](00-start-here.md). This step uses `TOOL=ansible` (the default): the other tools handle one server only.
-- Step [01 Ansible](01-ansible.md) done once. Reference: [ansible/README.md](../ansible/README.md).
+- Step [03 Ansible](03-ansible.md) done once. Reference: [ansible/README.md](../ansible/README.md).
 
 ## Steps
 1. **Scale to two servers.** `COUNT` is the number of servers. Terraform creates both, and one DNS name points to both.
@@ -67,7 +67,7 @@ Day 0 is creating the infrastructure, Day 1 configuring it, Day 2 operating it.
 
 ## In real life
 - **Load balancers and Auto Scaling groups** replace DNS round robin. A load balancer checks health and sends traffic only to healthy servers. A scaling group adds, removes and replaces servers by itself.
-- Teams often **patch by replacing**: bake a new image (step 04), roll out new servers behind the load balancer, remove the old. Patching in place, as here, is common for long-lived servers.
+- Teams often **patch by replacing**: bake a new image (step [05](05-packer.md)), roll out new servers behind the load balancer, remove the old. Patching in place, as here, is common for long-lived servers.
 - **SSH keys are rarely baked into infrastructure.** Teams use AWS Systems Manager Session Manager or EC2 Instance Connect (short-lived access tied to a person), or fetch keys from a secrets manager. Then there is nothing in Terraform state to rotate.
 - Words to know: **rolling update** (one at a time, like `serial: 1`), **maintenance window**, **drift**, **break-glass access** (an emergency key kept sealed).
 - Patching and key changes usually sit inside a **change process**: ticket, approval, window and rollback plan, even when the playbook is this short.
@@ -92,4 +92,4 @@ rm -f terraform/keys/staging-rotated.pem   # the copy kept by the rotation
 3. It checks that each server is healthy and stops sending traffic to a broken one. Round robin keeps returning every address, dead ones included, until the DNS record changes.
 </details>
 
-Back to the [start page](00-start-here.md).
+Next: [08 Drift, CI, secrets](08-drift-ci-secrets.md).

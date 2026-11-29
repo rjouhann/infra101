@@ -34,4 +34,4 @@ cd ansible && ansible-playbook -i inventory/staging.ini site.yml --check --diff
 
 Teams configure fleets, patch servers, deploy apps and glue systems together. Large organizations run it from a central controller with a UI, access control and schedules: Red Hat Ansible Automation Platform, or its open-source upstream AWX.
 
-Walkthroughs: [learn/01-ansible.md](../learn/01-ansible.md), [learn/14-day-2.md](../learn/14-day-2.md).
+Walkthroughs: [learn/03-ansible.md](../learn/03-ansible.md), [learn/07-operate.md](../learn/07-operate.md).

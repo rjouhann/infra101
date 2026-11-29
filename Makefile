@@ -63,10 +63,10 @@ drift:  # plan only: exit code 0 = no drift, 2 = the infrastructure differs from
 	elif [ $$code -eq 2 ]; then echo "Drift found ($(ENV)): run make plan ENV=$(ENV) to see it"; \
 	else echo "Error ($(ENV)): run make plan ENV=$(ENV) to see why"; exit 1; fi
 
-# Puppet agent on a schedule: a systemd timer re-runs `puppet apply` every 2 minutes (see learn/13-puppet-agent.md).
+# Puppet agent on a schedule: a systemd timer re-runs `puppet apply` every 2 minutes (see learn/04-puppet-chef.md).
 puppet-agent: ; ./puppet/agent.sh $(ENV)
 
-# Day 2 with Ansible (see learn/14-day-2.md). Both run on every server of ENV.
+# Day 2 with Ansible (see learn/07-operate.md). Both run on every server of ENV.
 patch:      ; cd ansible && ansible-playbook -i inventory/$(ENV).ini patch.yml
 rotate-key: ; cd ansible && ansible-playbook -i inventory/$(ENV).ini rotate-ssh-key.yml -e lab_env=$(ENV)
 

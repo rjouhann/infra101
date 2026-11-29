@@ -37,7 +37,7 @@ make image-clean                    # delete the AMIs and their snapshots (YES=1
 
 Tested end to end: bake, deploy, page shows `"tool": "packer"`, `make patch` runs on the instance, destroy,
 `make image-clean` leaves no AMI, snapshot, key pair or security group behind. For the full chain with Ansible,
-see [learn/12-pipeline.md](../learn/12-pipeline.md).
+see [learn/05-packer.md](../learn/05-packer.md).
 
 ## Cost
 

@@ -1,4 +1,4 @@
-# 07. Policy as code: rules checked before anything is created
+# 02. Policy: rules checked before anything is created (Day 0)
 
 > **You will learn:** how written rules stop a bad change on the plan, before it costs anything.
 > **Time:** about 10 minutes · **Cost:** free, plan only · **Creates in AWS:** nothing
@@ -45,7 +45,7 @@
 - Nothing was created, so the check is free and fast.
 
 ## In real life
-- Teams run these checks on every pull request (step 08) and block the merge on any deny.
+- Teams run these checks on every pull request (step [08](08-drift-ci-secrets.md)) and block the merge on any deny.
 - Typical rules: allowed regions, instance sizes, required tags, no public storage, encryption on, no open SSH.
 - Sentinel and OPA are two policy languages. Some tools make policies mandatory per team, with an audit trail.
 - Exceptions go through a ticket: someone owns the rule and approves the exception.
@@ -70,4 +70,4 @@ git diff --stat terraform/variables.tf policy/terraform.rego
 3. The same people who review other code: the rule is a file in Git.
 </details>
 
-Next: [08 CI](08-ci.md).
+Next: [03 Ansible](03-ansible.md) (Day 1: configure).
