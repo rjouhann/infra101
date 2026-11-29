@@ -1,0 +1,12 @@
+<%- | String $env, String $fqdn, String $instance_id, String $instance_type,
+      String $region, String $accent, String $deployed_at | -%>
+{
+  "env": "<%= $env %>",
+  "fqdn": "<%= $fqdn %>",
+  "instance_id": "<%= $instance_id %>",
+  "instance_type": "<%= $instance_type %>",
+  "region": "<%= $region %>",
+  "accent": "<%= $accent %>",
+  "tool": "puppet",
+  "deployed_at": "<%= $deployed_at %>"
+}
