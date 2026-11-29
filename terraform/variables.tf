@@ -89,7 +89,7 @@ locals {
     chef    = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
     packer  = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
     helm    = { instance_type = "t3.small", volume_size = 20, kubernetes = true }
-    argocd  = { instance_type = "t3.medium", volume_size = 20, kubernetes = true }
+    argocd  = { instance_type = "t3.small", volume_size = 20, kubernetes = true }
   }
 
   tool       = var.config_tool

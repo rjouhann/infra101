@@ -1,0 +1,11 @@
+# A Service is a stable address in front of the pods, which come and go.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "hello.name" . }}
+spec:
+  selector:
+    {{- include "hello.selector" . | nindent 4 }}
+  ports:
+    - port: 80
+      targetPort: 80

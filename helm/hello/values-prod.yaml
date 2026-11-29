@@ -1,0 +1,3 @@
+# Prod: two replicas, green accent.
+replicas: 2
+accent: "#2CCB8F"

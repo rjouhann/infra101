@@ -1,0 +1,39 @@
+# A tiny Git server for testing Argo CD before the chart is pushed to GitHub (ARGOCD_REPO=local).
+# `git daemon` serves the bare repo that run.sh copied to /srv/git on the instance, read-only, inside the cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-server
+  namespace: argocd
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: git-server }
+  template:
+    metadata:
+      labels: { app: git-server }
+    spec:
+      containers:
+        - name: git
+          image: alpine/git:v2.47.2
+          # The image has git but not the daemon: install that package, then serve /git on the Git port.
+          command: ["sh", "-c", "apk add --no-cache git-daemon && exec git daemon --base-path=/git --export-all --reuseaddr --port=9418"]
+          ports:
+            - containerPort: 9418
+          readinessProbe:       # ready once the daemon listens
+            tcpSocket: { port: 9418 }
+          volumeMounts:
+            - { name: repos, mountPath: /git, readOnly: true }
+      volumes:
+        - name: repos
+          hostPath: { path: /srv/git, type: DirectoryOrCreate }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-server
+  namespace: argocd
+spec:
+  selector: { app: git-server }
+  ports:
+    - { port: 9418, targetPort: 9418 }

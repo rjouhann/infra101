@@ -1,0 +1,17 @@
+# Default values. A values-<env>.yaml file, or --set on the command line, overrides them.
+replicas: 1
+accent: "#F2A93B"   # banner colour on the page
+
+# The page. Empty = use files/index.html (a link to app/index.html, which Argo CD relies on).
+# helm/run.sh passes the file with --set-file page=app/index.html instead.
+page: ""
+
+# Facts about this deployment, shown in the page footer. run.sh and Argo CD fill them in.
+config:
+  tool: helm
+  env: ""
+  fqdn: ""
+  instanceId: ""
+  instanceType: ""
+  region: ""
+  deployedAt: ""

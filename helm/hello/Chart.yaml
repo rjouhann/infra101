@@ -1,0 +1,6 @@
+apiVersion: v2
+name: hello
+description: The Hello, World! page served by nginx
+type: application
+version: 0.1.0       # version of the chart itself
+appVersion: "1.27"   # version of the app inside (nginx)

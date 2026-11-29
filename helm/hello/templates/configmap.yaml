@@ -1,0 +1,20 @@
+# A ConfigMap holds small files. nginx will see these two as /usr/share/nginx/html/index.html and config.json.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hello.name" . }}
+data:
+  index.html: |
+{{ .Values.page | default (.Files.Get "files/index.html") | indent 4 }}
+  # config.json is built here from the values, the same fields every tool in this lab writes.
+  config.json: |
+{{- dict
+      "env" .Values.config.env
+      "fqdn" .Values.config.fqdn
+      "instance_id" .Values.config.instanceId
+      "instance_type" .Values.config.instanceType
+      "region" .Values.config.region
+      "accent" .Values.accent
+      "tool" .Values.config.tool
+      "deployed_at" .Values.config.deployedAt
+    | toPrettyJson | nindent 4 }}

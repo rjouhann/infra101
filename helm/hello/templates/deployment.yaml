@@ -1,0 +1,34 @@
+# A Deployment keeps N identical pods running and replaces them when the template changes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hello.name" . }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      {{- include "hello.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "hello.selector" . | nindent 8 }}
+      annotations:
+        # Pods do not restart when a ConfigMap changes. This hash changes with it, so the pods roll.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:       # the pod receives traffic only once this answers
+            httpGet:
+              path: /
+              port: 80
+          volumeMounts:
+            - name: site
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: site
+          configMap:
+            name: {{ include "hello.name" . }}

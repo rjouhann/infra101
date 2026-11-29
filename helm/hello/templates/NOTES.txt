@@ -1,0 +1,3 @@
+Release {{ .Release.Name }} installed ({{ .Values.replicas }} replica(s), configured by {{ .Values.config.tool }}).
+Check it:  kubectl get pods,svc,ingress
+Then open the instance's address on port 80.
