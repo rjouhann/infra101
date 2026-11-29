@@ -1,18 +1,32 @@
 # make <target> ENV=staging|prod
 # Settings (AWS profile, state bucket, Cloudflare token) come from local.mk: copy local.mk.example.
 ENV ?= staging
+# TOOL: ansible | puppet | chef | helm | argocd | packer (one tool per instance)
+TOOL ?= ansible
 -include local.mk
 export AWS_PROFILE
 export CLOUDFLARE_API_TOKEN
+export TF_VAR_config_tool = $(TOOL)
 TF := cd terraform && terraform workspace select $(ENV) >/dev/null && terraform
 
-.PHONY: init plan up configure deploy url down
+.PHONY: init plan up configure deploy url ssh down
 init:
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
 	cd terraform && terraform init -upgrade -backend-config="bucket=$(TF_STATE_BUCKET)" && (terraform workspace new staging || true) && (terraform workspace new prod || true)
 plan:       ; $(TF) plan
-up:         ; $(TF) apply
-configure:  ; cd ansible && ansible-playbook -i inventory/$(ENV).ini site.yml
+up:
+	@echo "Tool: $(TOOL) (changing the tool of an existing $(ENV) replaces its instance)"
+	$(TF) apply
+configure:
+ifeq ($(TOOL),ansible)
+	cd ansible && ansible-playbook -i inventory/$(ENV).ini site.yml
+else ifeq ($(TOOL),packer)
+	@echo "nothing to configure: the image is baked"
+else
+	./$(TOOL)/run.sh $(ENV)
+endif
 deploy: up configure
+ssh:
+	@. hosts/$(ENV).env && exec ssh -i $$SSH_KEY -o StrictHostKeyChecking=accept-new $$SSH_USER@$$HOST_IP
 url:        ; $(TF) output -raw url && echo
 down:       ; $(TF) destroy

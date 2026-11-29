@@ -25,4 +25,4 @@
 
     - name: Where to look
       ansible.builtin.debug:
-        msg: "Open http://{{ inventory_hostname }} ({{ demo_env }})"
+        msg: "Open http://{{ inventory_hostname }} ({{ demo_env }}, {{ demo_tool | default('ansible') }})"

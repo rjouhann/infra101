@@ -1,7 +1,7 @@
 # Terraform + Ansible lab
 
 One Free Tier EC2 instance (t3.micro, Amazon Linux 2023, eu-north-1) per environment, created by
-Terraform, then configured by Ansible with nginx and a "Hello, World!" page.
+Terraform, then configured by Ansible (or another tool, see **Pick the tool**) with nginx and a "Hello, World!" page.
 
 ![How the lab works: make runs Terraform, which keeps its state in S3, creates the EC2 instance and the Cloudflare record, then Ansible configures the instance over SSH](docs/diagram.svg)
 
@@ -46,7 +46,33 @@ make init
 make deploy ENV=staging # terraform apply, then ansible-playbook
 make deploy ENV=prod
 make url ENV=prod       # http://prod.demo.rjouhann.net
+make ssh ENV=staging    # shell on the instance, using hosts/staging.env
 ```
+
+### Pick the tool
+
+`TOOL` chooses what configures the instance: `ansible` (default), `puppet`, `chef`, `helm`, `argocd` or
+`packer`. The page is the same static file in `app/index.html`; each tool only writes `config.json` next to it
+(env, fqdn, instance id and type, region, accent, tool), and the footer shows it.
+
+```bash
+make deploy ENV=staging TOOL=puppet
+```
+
+One tool per instance: the tool name goes into `user_data`, so changing `TOOL` on an existing environment
+replaces the instance. The size follows the tool:
+
+| Tool | Instance | Root volume | Extra port |
+|---|---|---|---|
+| ansible, puppet, chef, packer | t3.micro | 8 GB | none |
+| helm | t3.small | 20 GB | 6443 (Kubernetes API, your IP only) |
+| argocd | t3.medium | 20 GB | 6443 (Kubernetes API, your IP only) |
+
+Terraform also writes `hosts/<env>.env` (git-ignored) with shell variables for the tools other than Ansible
+(`HOST_IP`, `SSH_USER`, `SSH_KEY`, `LAB_ENV`, `LAB_FQDN`, `LAB_ACCENT`, `LAB_INSTANCE_ID`,
+`LAB_INSTANCE_TYPE`, `LAB_REGION`, `LAB_TOOL`, `LAB_DEPLOYED_AT`). `make configure` runs `ansible-playbook` for
+Ansible and `<tool>/run.sh <env>` for the others; the Puppet, Chef, Helm and Argo CD scripts are placeholders
+until those tools are added.
 
 ### The same, without make
 
@@ -99,7 +125,9 @@ it twice over: destroy them when you are done.
 |---|---|
 | `local.mk.example` | Settings to copy into `local.mk`: AWS profile, state bucket, Cloudflare token |
 | `docs/diagram.svg` | The diagram above |
-| `terraform/` | Default VPC, security group, key pair, instance, Cloudflare record (`dns.tf`); writes `keys/<env>.pem` and `../ansible/inventory/<env>.ini` |
-| `ansible/site.yml`, `ansible/roles/webserver/` | nginx and the page (`index.html.j2`, with a small snake game) |
+| `terraform/` | Default VPC, security group, key pair, instance, Cloudflare record (`dns.tf`); writes `keys/<env>.pem`, `../ansible/inventory/<env>.ini` and `../hosts/<env>.env` |
+| `app/index.html` | The page, with a small snake game; reads `config.json` |
+| `ansible/site.yml`, `ansible/roles/webserver/` | nginx, the page and `config.json` (`templates/config.json.j2`) |
+| `puppet/`, `chef/`, `helm/`, `argocd/` | One `run.sh` each, placeholders for now |
 
 The generated private key is also stored in the Terraform state in S3 (private bucket, encrypted at rest): fine for a lab, not for real use.

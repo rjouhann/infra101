@@ -4,6 +4,7 @@ terraform/terraform.tfstate.d/
 terraform/keys/
 ansible/inventory/*.ini
 ansible/.known_hosts
+hosts/*.env
 terraform/*.tfplan
 .tfstate-local-backup*/
 .DS_Store

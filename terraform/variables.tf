@@ -40,26 +40,44 @@ variable "allowed_cidrs" {
   default     = []
 }
 
+variable "config_tool" {
+  description = "Which tool configures the instance. One tool per instance: changing it replaces the instance."
+  type        = string
+  default     = "ansible"
+
+  validation {
+    condition     = contains(["ansible", "puppet", "chef", "helm", "argocd", "packer"], var.config_tool)
+    error_message = "config_tool must be one of: ansible, puppet, chef, helm, argocd, packer."
+  }
+}
+
 # Per-environment settings, picked by var.environment or else the current workspace
 # (`terraform workspace select staging|prod`).
-# t3.micro is the Free Tier instance type in eu-north-1.
 locals {
   environments = {
     staging = {
-      instance_type = "t3.micro"
-      volume_size   = 8
-      accent        = "#F2A93B" # banner colour on the demo page
+      accent = "#F2A93B" # banner colour on the page
     }
     prod = {
-      instance_type = "t3.micro"
-      volume_size   = 8
-      accent        = "#2CCB8F"
+      accent = "#2CCB8F"
     }
   }
 
+  # Per-tool sizing. t3.micro is the Free Tier type in eu-north-1; k3s (helm, argocd) needs more memory.
+  tools = {
+    ansible = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
+    puppet  = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
+    chef    = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
+    packer  = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
+    helm    = { instance_type = "t3.small", volume_size = 20, kubernetes = true }
+    argocd  = { instance_type = "t3.medium", volume_size = 20, kubernetes = true }
+  }
+
+  tool       = var.config_tool
+  tool_cfg   = local.tools[local.tool]
   env        = var.environment != "" ? var.environment : terraform.workspace
   known      = contains(keys(local.environments), local.env)
-  settings   = local.known ? local.environments[local.env] : local.environments.staging # plan is refused below anyway
+  settings   = merge(local.known ? local.environments[local.env] : local.environments.staging, local.tool_cfg) # plan is refused below anyway
   deployment = var.deployment != "" ? var.deployment : local.env
   name       = "tf-ansible-${local.deployment}"
   fqdn       = "${local.deployment}.demo.${var.domain}"

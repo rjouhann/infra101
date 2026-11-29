@@ -2,6 +2,10 @@ output "environment" {
   value = local.env
 }
 
+output "tool" {
+  value = local.tool
+}
+
 output "public_ip" {
   value = aws_instance.web.public_ip
 }

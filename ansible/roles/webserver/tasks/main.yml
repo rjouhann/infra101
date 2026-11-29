@@ -3,10 +3,16 @@
     name: nginx
     state: present
 
-- name: Publish the hello-world page
-  ansible.builtin.template:
-    src: index.html.j2
+- name: Publish the page (static, same for every tool)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/index.html"
     dest: /usr/share/nginx/html/index.html
+    mode: "0644"
+
+- name: Publish config.json (the only part that changes per tool)
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: /usr/share/nginx/html/config.json
     mode: "0644"
 
 - name: Start nginx at boot
