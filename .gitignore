@@ -9,3 +9,5 @@ terraform/*.tfplan
 .tfstate-local-backup*/
 .DS_Store
 local.mk
+puppet/.known_hosts
+chef/.known_hosts
