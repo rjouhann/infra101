@@ -3,6 +3,18 @@
 One Free Tier EC2 instance (t3.micro, Amazon Linux 2023, eu-north-1) per environment, created by
 Terraform, then configured by Ansible with nginx and a Kestra-branded "Hello, World!" page.
 
+```mermaid
+flowchart LR
+  you["make deploy ENV=staging"] --> tf["Terraform"]
+  tf -- "state, one key per workspace" --> s3[("S3 bucket<br/>kestra-demo-lab-tfstate")]
+  tf -- "creates" --> ec2["EC2 t3.micro<br/>+ security group, key pair"]
+  tf -- "A record" --> cf["Cloudflare DNS<br/>staging.demo.rjouhann.net"]
+  tf -- "writes inventory + SSH key" --> ans["Ansible"]
+  ans -- "SSH from your IP only" --> ec2
+  ec2 -- "nginx: Hello, World! page" --> web["Browser"]
+  cf -.-> web
+```
+
 - **Environments** are Terraform workspaces: `staging` and `prod`. Each has its own state
   in S3 (see **State** below), SSH key, security group, instance and Ansible inventory.
   Per-environment settings are in `locals.environments` in `terraform/variables.tf`. The `default`
