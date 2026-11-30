@@ -24,6 +24,20 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    </details>
 
    **You should see:** about 4 minutes of `==> amazon-ebs.web: ...`, then `Build 'amazon-ebs.web' finished after 4 minutes 2 seconds.` and `<your Region>: ami-...`.
+
+   **Why it is slow (4 to 8 minutes is normal).** Most of it is waiting, not your code:
+
+   | Phase | About | In the output |
+   |---|---|---|
+   | Start a temporary t3.micro | 30 to 60 s | `Launching a source AWS instance...` |
+   | Wait for SSH | 30 to 60 s | `Waiting for SSH to become available...` |
+   | Install nginx and copy the page | 1 to 2 min | `Provisioning with shell script...` |
+   | Stop the instance (clean disk copy) | about 30 s | `Stopping the source instance...` |
+   | Snapshot the disk and register the AMI | 2 to 4 min | `Waiting for AMI to become ready...` (the long, quiet part) |
+   | Delete the instance, key and security group | about 30 s | `Terminating the source AWS instance...` |
+
+   That is the trade-off of this step: the slow part happens once, in a build, and every server then starts from the
+   finished image in seconds. Teams run `packer build` in CI, not at deploy time.
 2. **Deploy from it (Day 0).** Terraform picks the newest AMI tagged `role=web-image`.
    ```bash
    make deploy ENV=staging TOOL=packer
