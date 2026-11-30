@@ -4,12 +4,13 @@
 > **Time:** about 10 minutes · **Cost:** about 1 cent per hour (t3.micro) · **Creates in AWS:** the same as 01a: 1 EC2 instance, a security group, a key pair, plus a DNS record
 
 ## Before you start
-- Step [01a Terraform](01a-terraform.md) done, and `make down ENV=staging` run for it.
+- Step [01a Terraform](01a-terraform.md) done and cleaned up: `make down ENV=staging` with Terraform, then `cd terraform && TF_WORKSPACE=staging terraform state list` prints nothing. Use the tools one after the other, never with live resources from both: both create the same names, so an OpenTofu apply next to Terraform's servers fails on the duplicate key pair and security group (and would overwrite the key file).
+- Then `make init BIN=tofu` (step 2) switches the folder to OpenTofu.
 - `brew install opentofu`, and the one-time setup in [00 Start here](00-start-here.md).
 - Like 01a, this is Day 0: stop after `make up`. Nothing configures the server.
 
 ## Steps
-`BIN=tofu` on every command picks OpenTofu. It has its own provider cache, state path and lock file.
+`BIN=tofu` on every command picks OpenTofu. Use one tool at a time: `make init BIN=tofu` switches the `terraform/` folder to OpenTofu, and a plain `make init` switches back to Terraform. If you forget, `make plan` stops with an init error. OpenTofu has its own state path.
 1. **Check the tool.**
    ```bash
    tofu version
@@ -22,15 +23,15 @@
    <details><summary>What make runs</summary>
 
    ```bash
-   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_DATA_DIR=.terraform-tofu   # OpenTofu's own provider cache
-   ./opentofu/tofu.sh init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" \
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
+   cd terraform
+   tofu init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" \
      -backend-config="region=$AWS_REGION" -backend-config="workspace_key_prefix=tofu-env"
-   ./opentofu/tofu.sh workspace new staging; ./opentofu/tofu.sh workspace new prod
-   # tofu.sh swaps in .terraform.lock.tofu.hcl, runs `tofu` in terraform/, then swaps the Terraform lock file back
+   tofu workspace new staging; tofu workspace new prod   # -reconfigure is what switches the folder from Terraform to OpenTofu
    ```
    </details>
 
-   **You should see:** `OpenTofu has been successfully initialized!`
+   **You should see:** `OpenTofu has been successfully initialized!` `git status` now shows `terraform/.terraform.lock.hcl` modified: OpenTofu wrote its own registry entries. That is expected.
 3. **Plan.**
    ```bash
    make plan ENV=staging BIN=tofu
@@ -38,10 +39,10 @@
    <details><summary>What make runs</summary>
 
    ```bash
-   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging TF_DATA_DIR=.terraform-tofu
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
    export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
    export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
-   ./opentofu/tofu.sh plan   # same as terraform plan; `apply`, `output -raw url` and `destroy` work the same way
+   cd terraform && tofu plan   # same as terraform plan; `apply`, `output -raw url` and `destroy` work the same way
    ```
    </details>
 
@@ -61,18 +62,18 @@
    aws s3 ls s3://<your state bucket>/
    ```
    **You should see:** two prefixes: `env/` (Terraform) and `tofu-env/` (OpenTofu).
-7. **See the two lock files.**
+7. **See what OpenTofu changed in the lock file.**
    ```bash
-   ls -a terraform | grep lock
+   git diff --stat terraform/.terraform.lock.hcl
    ```
-   **You should see:** `.terraform.lock.hcl` and `.terraform.lock.tofu.hcl`.
+   **You should see:** the lock file modified: its providers now come from `registry.opentofu.org`. `make init` (Terraform) writes them back, or run `git checkout terraform/.terraform.lock.hcl`.
 
 ## Break it on purpose
-1. Deploy with Terraform (`make up ENV=staging`), then plan with OpenTofu.
+1. Deploy with Terraform (`make init`, then `make up ENV=staging`), switch with `make init BIN=tofu`, then plan with OpenTofu. Plan only, never apply.
    ```bash
    make plan ENV=staging BIN=tofu
    ```
-   **You should see:** `Plan: 9 to add` for servers that already exist: OpenTofu has its own empty state. Never apply with both tools on one environment: you would create everything twice. Run `make down ENV=staging` to clean the Terraform copy.
+   **You should see:** `Plan: 9 to add` for servers that already exist: OpenTofu has its own empty state. Applying would fail on the names that already exist. Switch back with `make init` and run `make down ENV=staging` to clean the Terraform copy.
 
 ## Terraform vs OpenTofu: the main differences
 
@@ -102,17 +103,19 @@ Sources: opentofu.org docs (what's new, FAQ, migration), the OpenTofu repository
 
 ## What just happened
 - You ran the same code with a different program and got the same plan and the same infrastructure.
-- `BIN=tofu` keeps a separate state path (`tofu-env/`) and provider cache, so trying it is safe.
-- `opentofu/tofu.sh` swaps in OpenTofu's lock file for each run, then puts Terraform's back. The two tools record providers under different registry names.
+- `BIN=tofu` keeps a separate state path (`tofu-env/`), so trying it is safe.
+- Switching tools is an explicit `make init`. The two tools record providers under different registry names, so the lock file changes each time.
 
 ## In real life
 - Teams choose by licence, support and tooling. The code is nearly the same, so switching is a project, not a rewrite.
 - Many pipelines let a variable pick the binary, as `BIN` does here.
+- A team picks one tool. Switching is an explicit init and a state migration, which is what the lab mimics.
 - Words to know: **fork**, **BSL**, **MPL**, **state encryption**, **provider registry**.
 
 ## Clean up
 ```bash
 make down ENV=staging BIN=tofu
+make init            # switch back to Terraform for the next steps
 ```
 Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
 

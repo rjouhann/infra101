@@ -8,6 +8,6 @@ make init BIN=tofu
 make plan ENV=prod BIN=tofu
 ```
 
-`BIN=tofu` keeps the tools apart: state under `tofu-env/`, provider cache in `terraform/.terraform-tofu/`, and its own lock file `terraform/.terraform.lock.tofu.hcl` (swapped in by `opentofu/tofu.sh` for each run). Don't run Terraform at the same moment as a `BIN=tofu` command.
+Use one tool at a time. `make init BIN=tofu` switches `terraform/` to OpenTofu, and `make init` switches back to Terraform. The state is kept apart (`tofu-env/` for OpenTofu, `env/` for Terraform). If you forget to init, `plan` fails with an init error. While you are on OpenTofu, `git status` shows `terraform/.terraform.lock.hcl` modified (OpenTofu's registry entries): that is expected, and `make init` with Terraform restores it (or run `git checkout terraform/.terraform.lock.hcl`).
 
 Steps and the Terraform vs OpenTofu comparison: [learn/01b-opentofu.md](../learn/01b-opentofu.md).

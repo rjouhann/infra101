@@ -117,7 +117,7 @@ terraform destroy   # any TF_VAR_config_tool works: destroy removes everything i
 ```
 </details>
 
-Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
+Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.` Run this before [01b](01b-opentofu.md): OpenTofu keeps its own state, so it would not see these resources. Its apply would fail on the key pair and security group names (`tf-ansible-staging` already exists), and it would overwrite `terraform/keys/staging.pem`, locking you out of the Terraform server.
 
 The state file stays in S3, now empty (`terraform state list` prints nothing), and the bucket keeps its earlier
 versions. Your local copy in `state/` is not touched: it still lists the old server and its private key. Refresh it

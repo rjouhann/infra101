@@ -157,7 +157,7 @@ State is remote, in an S3 bucket you create once with `make state-bucket` (in yo
 (Terraform 1.10 or newer). `make init` passes the bucket name from `local.mk`. Keys:
 
 - Terraform: `env/<env>/terraform.tfstate`
-- OpenTofu (`BIN=tofu`): the same under `tofu-env/`, so the tools never share state.
+- OpenTofu (`BIN=tofu`): the same under `tofu-env/`, so the tools never share state. Use one tool at a time: `make init BIN=tofu` switches to OpenTofu, `make init` back. Destroy what one tool created before switching (`make down`): both would create the same names, so an apply next to the other tool's servers fails.
 
 To look at it, `make up` also saves a read-only copy in `state/<bin>-<env>.tfstate` (git-ignored). `make state ENV=…`
 refreshes it at any time. Terraform never reads that copy: editing it changes nothing.
@@ -226,5 +226,5 @@ t3.small (Helm, Argo CD) is not covered.
 | `terraform/` | VPC, security group, key pair, instance, Cloudflare record; writes `keys/<env>.pem`, `ansible/inventory/<env>.ini`, `hosts/<env>.env` |
 | `app/index.html` | The page, with a small snake game; reads `config.json` |
 | `ansible/`, `puppet/`, `chef/`, `packer/`, `helm/`, `argocd/` | One folder per tool, each with a README |
-| `policy/`, `vault/`, `opentofu/`, `docs/` | Rego rules, dev Vault, `tofu.sh`, CI and OpenTofu notes plus `diagram.svg` |
+| `policy/`, `vault/`, `docs/` | Rego rules, dev Vault, CI and OpenTofu notes plus `diagram.svg` |
 | `lib/`, `hosts/` | Shared shell code; generated `<env>.env` files (git-ignored) |

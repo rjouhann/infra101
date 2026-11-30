@@ -3,7 +3,7 @@
 ENV ?= staging
 # TOOL: ansible | puppet | chef | helm | argocd | packer (one tool per instance)
 TOOL ?= ansible
-# BIN: terraform | tofu (OpenTofu, see docs/opentofu.md). Each has its own state key and provider cache.
+# BIN: terraform | tofu (OpenTofu, see docs/opentofu.md). Each has its own state key. Run `make init BIN=...` to switch.
 BIN ?= terraform
 # SECRETS: local (token from local.mk) | vault (token read from the dev Vault, see vault/README.md)
 SECRETS ?= local
@@ -30,16 +30,14 @@ export TF_VAR_config_tool = $(TOOL)
 COUNT ?= 1
 export TF_VAR_instance_count = $(COUNT)
 # TF_WORKSPACE picks the environment per command, so two shells can work on staging and prod at once.
-# BIN=tofu: separate data dir (provider cache) and separate state key prefix, so the two tools never share state.
+# BIN=tofu runs OpenTofu in the same folder, exactly like Terraform. Use one tool at a time: `make init BIN=tofu`
+# switches terraform/ to OpenTofu (-reconfigure), `make init` switches back. Each tool has its own state key prefix,
+# so they never share state. While on OpenTofu, terraform/.terraform.lock.hcl shows as modified: that is expected.
 ifeq ($(BIN),tofu)
-export TF_DATA_DIR = .terraform-tofu
 PREFIX_ARG = -backend-config="workspace_key_prefix=tofu-env"
-RUN = ./opentofu/tofu.sh   # swaps in OpenTofu's own lock file for the run
-TF := TF_WORKSPACE=$(ENV) $(RUN)
-else
+endif
 RUN = cd terraform && $(BIN)
 TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
-endif
 
 # Learning aid: every target prints the commands it runs (lines starting with "+").
 # SHOWENV prints the settings make passes to Terraform (never the token itself).
