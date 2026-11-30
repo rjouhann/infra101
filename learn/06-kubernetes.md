@@ -16,6 +16,17 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    make deploy ENV=staging TOOL=helm
    export KUBECONFIG=helm/.kube/staging.yaml
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_VAR_config_tool=helm   # terraform apply as in 01a, then ./helm/run.sh staging:
+   . hosts/staging.env
+   ssh $SSH_USER@$HOST_IP 'curl -sfL https://get.k3s.io | sudo sh -s - --tls-san '$HOST_IP' --write-kubeconfig-mode 644'   # k3s, once
+   ssh $SSH_USER@$HOST_IP cat /etc/rancher/k3s/k3s.yaml | sed "s/127.0.0.1/$HOST_IP/" > helm/.kube/staging.yaml; export KUBECONFIG=$PWD/helm/.kube/staging.yaml
+   helm upgrade --install hello helm/hello -f helm/hello/values-staging.yaml --set-file page=app/index.html \
+     --set-string config.env=$LAB_ENV --set-string config.fqdn="$LAB_FQDN" --wait --timeout 5m   # plus config.instanceId, instanceType, region, deployedAt
+   ```
+   </details>
    **You should see:** `STATUS: deployed` and `Release hello installed (1 replica(s), configured by helm).`
 2. **Look at what runs.**
    ```bash
@@ -43,6 +54,17 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    ARGOCD_REPO=local make deploy ENV=staging TOOL=argocd
    export KUBECONFIG=argocd/.kube/staging.yaml
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_VAR_config_tool=argocd ARGOCD_REPO=local   # terraform apply as in 01a, then ./argocd/run.sh staging:
+   # k3s and kubeconfig as in helm above, then:
+   kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/manifests/install.yaml
+   kubectl apply -f argocd/git-server.yaml   # local mode only: a Git server inside the cluster, fed with a copy of this folder
+   kubectl apply -f - <<< '<Application "hello": repo, path helm/hello, parameters from hosts/staging.env>'   # see argocd/run.sh
+   kubectl -n argocd get applications   # wait for Synced/Healthy
+   ```
+   </details>
    `ARGOCD_REPO=local` copies a snapshot of this folder to a tiny Git server in the cluster, so nothing is pushed to GitHub. Use it on every configure command.
    **You should see:** a table with `hello`, `Synced`, `Healthy`, then `Open http://<ip> (staging, argocd, repo: local)`.
 6. **Change the state in "Git".** Set `replicas: 2`, then:

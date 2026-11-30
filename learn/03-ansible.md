@@ -14,6 +14,14 @@ Day 1: configure. You need a server from 01a (`make deploy` below creates it and
    ```bash
    make deploy ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   # make up: terraform apply, as in 01a. Then make configure:
+   cd ansible
+   ansible-playbook -i inventory/staging.ini site.yml   # the inventory was written by Terraform
+   ```
+   </details>
    **You should see:** `Apply complete! Resources: 9 added, 0 changed, 0 destroyed.`, then a `PLAY RECAP` with `failed=0` and a few tasks `changed`.
 2. **Open the page.**
    ```bash
@@ -42,6 +50,13 @@ Day 1: configure. You need a server from 01a (`make deploy` below creates it and
    make ssh ENV=staging
    sudo rm /usr/share/nginx/html/index.html
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   . hosts/staging.env   # HOST_IP, SSH_USER, SSH_KEY
+   ssh -i $SSH_KEY -o StrictHostKeyChecking=accept-new $SSH_USER@$HOST_IP
+   ```
+   </details>
    Reload the browser: an nginx error.
 2. Run Ansible again: `make configure ENV=staging`.
    **You should see:** one task `changed` (`Publish the page`), and the page is back.

@@ -20,6 +20,16 @@
    ```bash
    make drift ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
+   export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
+   cd terraform
+   terraform plan -detailed-exitcode -input=false -lock-timeout=5m > /dev/null; echo $?   # 0 no drift, 2 drift, 1 error
+   ```
+   </details>
    **You should see:** `No drift (staging)`.
 3. **Change something by hand.** In the AWS console, your Region (eu-north-1 by default), open EC2 > Instances, select `tf-ansible-staging`, then Actions > Instance settings > Manage tags. Add a tag `owner` with value `me`.
 4. **Check again.**
@@ -82,6 +92,14 @@ Terraform does not see inside the machine. If you delete the page on the server,
    ```bash
    make vault-up
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   docker compose -f vault/compose.yml up -d
+   until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status; do sleep 1; done
+   ./vault/seed.sh   # vault kv put secret/lab/cloudflare api_token=... (if you have a token) and secret/lab/page message=...
+   ```
+   </details>
    **You should see:** a container `lab-vault` starting, then `Seeded secret/lab/cloudflare` and `Seeded secret/lab/page` (the first only if you have a token).
 2. **Read a secret back.** The page message is not sensitive.
    ```bash
@@ -93,6 +111,14 @@ Terraform does not see inside the machine. If you delete the page on the server,
    ```bash
    make plan ENV=prod SECRETS=vault
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=dev-only-token TF_VAR_use_vault=true
+   export CLOUDFLARE_API_TOKEN=$(docker exec -e VAULT_ADDR=$VAULT_ADDR -e VAULT_TOKEN=$VAULT_TOKEN lab-vault vault kv get -field=api_token secret/lab/cloudflare)
+   # then the exports and terraform plan from 01a, with TF_WORKSPACE=prod
+   ```
+   </details>
    **You should see:** a normal plan, with `vault_message = "Hello from Vault"` among the outputs. `make plan ENV=prod` without `SECRETS=vault` gives the same plan without that line.
 
 **Break it on purpose.** Run `make vault-down`, then `make plan ENV=prod SECRETS=vault`. **You should see:** an error, because there is no token to read. Dev mode keeps everything in memory, so stopping Vault forgets every secret. Run `make vault-up` to restore it.

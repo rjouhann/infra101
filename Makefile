@@ -41,32 +41,44 @@ RUN = cd terraform && $(BIN)
 TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
 endif
 
+# Learning aid: every target prints the commands it runs (lines starting with "+").
+# SHOWENV prints the settings make passes to Terraform (never the token itself).
+# RUNFN defines `show` (print a command) and `run` (print it, then run it) for the recipes that are shell blocks.
+SHOWENV = echo "+ env: TF_WORKSPACE=$(ENV) AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) TF_VAR_config_tool=$(TOOL) TF_VAR_instance_count=$(COUNT) TF_VAR_dns_enabled=$(if $(CLOUDFLARE_API_TOKEN),true,false) CLOUDFLARE_API_TOKEN=$(if $(CLOUDFLARE_API_TOKEN),<set>,<empty>)$(if $(filter vault,$(SECRETS)), TF_VAR_use_vault=true)"
+RUNFN = show() { printf '+ %s\n' "$$*" >&2; }; run() { show "$$@"; "$$@"; };
+
 .PHONY: state-bucket init plan up state configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
 # One-time: create this project's own state bucket (versioned, private, tagged). Safe to run again.
 # Default encryption (SSE-S3) is already on for every new bucket. In $(AWS_REGION).
 state-bucket:
-	@acct=$$(aws sts get-caller-identity --query Account --output text) || exit 1; \
+	@$(RUNFN) \
+	acct=$$(run aws sts get-caller-identity --query Account --output text) || exit 1; \
 	b=infra101-tfstate-$$acct; \
+	show aws s3api head-bucket --bucket $$b; \
 	if aws s3api head-bucket --bucket $$b 2>/dev/null; then echo "Bucket $$b already exists."; \
-	else aws s3api create-bucket --bucket $$b --region $(AWS_REGION) $(if $(filter us-east-1,$(AWS_REGION)),,--create-bucket-configuration LocationConstraint=$(AWS_REGION)) >/dev/null && echo "Created bucket $$b."; fi; \
-	aws s3api put-bucket-versioning --bucket $$b --versioning-configuration Status=Enabled; \
-	aws s3api put-public-access-block --bucket $$b --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true; \
-	aws s3api put-bucket-tagging --bucket $$b --tagging 'TagSet=[{Key=project,Value=infra101}]'; \
+	else run aws s3api create-bucket --bucket $$b --region $(AWS_REGION) $(if $(filter us-east-1,$(AWS_REGION)),,--create-bucket-configuration LocationConstraint=$(AWS_REGION)) >/dev/null && echo "Created bucket $$b."; fi; \
+	run aws s3api put-bucket-versioning --bucket $$b --versioning-configuration Status=Enabled; \
+	run aws s3api put-public-access-block --bucket $$b --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true; \
+	run aws s3api put-bucket-tagging --bucket $$b --tagging 'TagSet=[{Key=project,Value=infra101}]'; \
 	echo "Set TF_STATE_BUCKET=$$b in local.mk"
 # -reconfigure: switching bucket or key never asks to migrate state. Lab state is disposable;
 # real teams use -migrate-state instead, so the existing state moves with them.
 init:
+	@$(SHOWENV)
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
 	($(RUN) init -upgrade -reconfigure -backend-config="bucket=$(TF_STATE_BUCKET)" -backend-config="region=$(AWS_REGION)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
-plan:       ; $(TF) plan
+plan:
+	@$(SHOWENV)
+	$(TF) plan
 up:
+	@$(SHOWENV)
 	@echo "Tool: $(TOOL) (changing the tool of an existing $(ENV) replaces its instance)"
 	$(TF) apply
 	@$(MAKE) --no-print-directory state
 # Read-only local copy of the remote state, to look at. Terraform never reads it; S3 stays the source of truth.
 # It holds the generated private key, so it is git-ignored and readable only by you.
 state:
-	@mkdir -p state && umask 077 && ($(TF) state pull) > state/.tmp && mv state/.tmp state/$(BIN)-$(ENV).tfstate && echo "State copied to state/$(BIN)-$(ENV).tfstate"
+	mkdir -p state && umask 077 && ($(TF) state pull) > state/.tmp && mv state/.tmp state/$(BIN)-$(ENV).tfstate && echo "State copied to state/$(BIN)-$(ENV).tfstate"
 configure:
 ifeq ($(TOOL),ansible)
 	cd ansible && ansible-playbook -i inventory/$(ENV).ini site.yml
@@ -77,12 +89,20 @@ else
 endif
 deploy: up configure
 ssh:
-	@. hosts/$(ENV).env && exec ssh -i $$SSH_KEY -o StrictHostKeyChecking=accept-new $$SSH_USER@$$HOST_IP
-url:        ; $(TF) output -raw url && echo
-down:       ; $(TF) destroy
-policy:     ; ./policy/check.sh $(ENV)   # plan, then check it against policy/*.rego with conftest
+	@$(RUNFN) . hosts/$(ENV).env && show ssh -i $$SSH_KEY -o StrictHostKeyChecking=accept-new $$SSH_USER@$$HOST_IP && exec ssh -i $$SSH_KEY -o StrictHostKeyChecking=accept-new $$SSH_USER@$$HOST_IP
+url:
+	@$(SHOWENV)
+	$(TF) output -raw url && echo
+down:
+	@$(SHOWENV)
+	$(TF) destroy
+policy:   # plan, then check it against policy/*.rego with conftest
+	@$(SHOWENV)
+	./policy/check.sh $(ENV)
 drift:  # plan only: exit code 0 = no drift, 2 = the infrastructure differs from the code, 1 = error
-	@$(TF) plan -detailed-exitcode -input=false -lock-timeout=5m >/dev/null 2>&1; code=$$?; \
+	@$(SHOWENV)
+	@$(RUNFN) show "$(TF) plan -detailed-exitcode -input=false -lock-timeout=5m   (output hidden, only the exit code is read)"; \
+	$(TF) plan -detailed-exitcode -input=false -lock-timeout=5m >/dev/null 2>&1; code=$$?; \
 	if [ $$code -eq 0 ]; then echo "No drift ($(ENV))"; \
 	elif [ $$code -eq 2 ]; then echo "Drift found ($(ENV)): run make plan ENV=$(ENV) to see it"; \
 	else echo "Error ($(ENV)): run make plan ENV=$(ENV) to see why"; exit 1; fi
@@ -97,6 +117,7 @@ rotate-key: ; cd ansible && ansible-playbook -i inventory/$(ENV).ini rotate-ssh-
 # Local Vault (dev mode, in memory): start, wait until it answers, then write the lab's secrets into it.
 vault-up:
 	docker compose -f vault/compose.yml up -d
+	@echo '+ until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status; do sleep 1; done'
 	@until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status >/dev/null 2>&1; do sleep 1; done
 	./vault/seed.sh
 vault-down: ; docker compose -f vault/compose.yml down
@@ -107,12 +128,13 @@ image:
 # Remove every AMI we baked (tag role=web-image, owned by this account) and its snapshots.
 # Asks first; YES=1 skips the question. Running instances are not affected.
 image-clean:
-	@ids=$$(aws ec2 describe-images --region $(AWS_REGION) --owners self --filters Name=tag:role,Values=web-image --query 'Images[].ImageId' --output text); \
+	@$(RUNFN) \
+	ids=$$(run aws ec2 describe-images --region $(AWS_REGION) --owners self --filters Name=tag:role,Values=web-image --query 'Images[].ImageId' --output text); \
 	if [ -z "$$ids" ]; then echo "No baked images."; exit 0; fi; \
 	echo "Will deregister: $$ids (and delete their snapshots)"; \
 	if [ "$(YES)" != "1" ]; then read -p "Continue? [y/N] " a; [ "$$a" = "y" ] || { echo Aborted; exit 1; }; fi; \
 	for id in $$ids; do \
-	  snaps=$$(aws ec2 describe-images --region $(AWS_REGION) --image-ids $$id --query 'Images[].BlockDeviceMappings[].Ebs.SnapshotId' --output text); \
-	  aws ec2 deregister-image --region $(AWS_REGION) --image-id $$id && echo "Deregistered $$id"; \
-	  for s in $$snaps; do aws ec2 delete-snapshot --region $(AWS_REGION) --snapshot-id $$s && echo "Deleted $$s"; done; \
+	  snaps=$$(run aws ec2 describe-images --region $(AWS_REGION) --image-ids $$id --query 'Images[].BlockDeviceMappings[].Ebs.SnapshotId' --output text); \
+	  run aws ec2 deregister-image --region $(AWS_REGION) --image-id $$id && echo "Deregistered $$id"; \
+	  for s in $$snaps; do run aws ec2 delete-snapshot --region $(AWS_REGION) --snapshot-id $$s && echo "Deleted $$s"; done; \
 	done

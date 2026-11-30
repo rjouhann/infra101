@@ -14,6 +14,12 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
    ```bash
    make deploy ENV=staging COUNT=2
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_VAR_instance_count=2   # the rest as in 01a (apply) and 03 (ansible-playbook): Ansible runs on both servers
+   ```
+   </details>
    **You should see:** the Ansible recap with two IPs (`ok=8 ... failed=0` each), and `make url ENV=staging` printing `http://staging.demo.rjouhann.net`.
 2. **Check that both answer.** The page footer shows the instance id. Ask each server by its own address:
    ```bash
@@ -33,6 +39,13 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
    ```bash
    make rotate-key ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   cd ansible
+   ansible-playbook -i inventory/staging.ini rotate-ssh-key.yml -e lab_env=staging   # new key pair on the servers, new .pem file locally
+   ```
+   </details>
    **You should see:** four plays, the last saying `Done: keys/staging.pem is the new key`, and `failed=0` everywhere.
 5. **Check that the new key works and the old one is refused.**
    ```bash

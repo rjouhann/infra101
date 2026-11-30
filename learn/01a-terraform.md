@@ -17,17 +17,46 @@
    ```bash
    make plan ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
+   export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
+   cd terraform
+   terraform plan
+   ```
+   </details>
    **You should see:** `Plan: 9 to add, 0 to change, 0 to destroy.` (instance, security group, key pair, DNS record, plus the key, inventory and host files Terraform writes).
 3. **Apply.** `make up` runs `terraform apply`. Type `yes` when asked.
    ```bash
    make up ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
+   export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
+   cd terraform
+   terraform apply
+   terraform state pull > ../state/terraform-staging.tfstate   # the read-only copy `make up` saves
+   ```
+   </details>
    **You should see:** `Apply complete! Resources: 9 added, 0 changed, 0 destroyed.`
 4. **Read the outputs.** Outputs are values Terraform prints after an apply.
    ```bash
    make url ENV=staging
    cd terraform && TF_WORKSPACE=staging terraform output public_ip; cd ..
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_WORKSPACE=staging
+   cd terraform
+   terraform output -raw url   # the DNS name, or the public IP without Cloudflare
+   ```
+   </details>
    **You should see:** `http://staging.demo.rjouhann.net` and the instance's public IP. Port 80 does not answer yet: nothing serves the page until Day 1.
 5. **List what Terraform tracks.** This is the state.
    ```bash
@@ -69,6 +98,16 @@
 ```bash
 make down ENV=staging
 ```
+<details><summary>What make runs</summary>
+
+```bash
+export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
+export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
+cd terraform
+terraform destroy   # any TF_VAR_config_tool works: destroy removes everything in the state
+```
+</details>
 Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
 
 ## Check yourself

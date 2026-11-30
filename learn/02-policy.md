@@ -22,6 +22,16 @@
    ```bash
    make policy ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_WORKSPACE=staging   # plus the TF_VAR_* and AWS settings from 01a
+   cd terraform
+   terraform plan -input=false -lock-timeout=5m -out=../policy/.out/tfplan
+   terraform show -json ../policy/.out/tfplan > ../policy/.out/plan.json   # the plan as JSON
+   conftest test --policy ../policy ../policy/.out/plan.json                # deny rules fail the run, warn rules only print
+   ```
+   </details>
    **You should see:** a conftest summary like `... passed, 0 warnings, 0 failures`.
 4. **Break a rule.** In `terraform/variables.tf`, in `local.tools`, change the `ansible` instance type from `"t3.micro"` to `"t3.large"`. Save.
 5. **Check again.**

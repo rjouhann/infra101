@@ -41,11 +41,31 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    ```bash
    make state-bucket
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
+   b=infra101-tfstate-$(aws sts get-caller-identity --query Account --output text)
+   aws s3api create-bucket --bucket $b --region $AWS_REGION --create-bucket-configuration LocationConstraint=$AWS_REGION  # no LocationConstraint in us-east-1
+   aws s3api put-bucket-versioning --bucket $b --versioning-configuration Status=Enabled
+   aws s3api put-public-access-block --bucket $b --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+   aws s3api put-bucket-tagging --bucket $b --tagging 'TagSet=[{Key=project,Value=infra101}]'
+   ```
+   </details>
    **You should see:** `Created bucket infra101-tfstate-...` and `Set TF_STATE_BUCKET=infra101-tfstate-... in local.mk`. Put that name in `local.mk`.
 6. **Initialize.** It connects Terraform to your bucket and creates the two workspaces.
    ```bash
    make init
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
+   cd terraform
+   terraform init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+   terraform workspace new staging; terraform workspace new prod   # "already exists" is fine
+   ```
+   </details>
    **You should see:** `Terraform has been successfully initialized!`, then the workspaces `staging` and `prod` created. If one exists already, that is fine.
 
 With Cloudflare, DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/variables.tf`). For another domain, add

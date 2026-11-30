@@ -41,6 +41,18 @@ make url ENV=staging             # prints http://staging.demo.rjouhann.net (the 
 make down ENV=staging            # destroy it when you are done
 ```
 
+<details><summary>What make runs</summary>
+
+```bash
+# state-bucket, init, deploy, url, down: see learn/00 and learn/01a for each one. In short:
+aws s3api create-bucket --bucket infra101-tfstate-<account id> --region $AWS_REGION ...   # make state-bucket
+terraform init -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"   # make init, in terraform/
+terraform apply, then ansible-playbook -i inventory/staging.ini site.yml                    # make deploy
+terraform output -raw url                                                                   # make url
+terraform destroy                                                                           # make down
+```
+</details>
+
 ## Learning path
 
 Costs are for the instance only, while it runs.

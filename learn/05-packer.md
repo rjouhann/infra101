@@ -14,11 +14,26 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    ```bash
    make image
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   cd packer
+   packer init web.pkr.hcl
+   packer build -var region=$AWS_REGION web.pkr.hcl   # builds the AMI in your Region
+   ```
+   </details>
    **You should see:** about 4 minutes of `==> amazon-ebs.web: ...`, then `Build 'amazon-ebs.web' finished after 4 minutes 2 seconds.` and `<your Region>: ami-...`.
 2. **Deploy from it (Day 0).** Terraform picks the newest AMI tagged `role=web-image`.
    ```bash
    make deploy ENV=staging TOOL=packer
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_VAR_config_tool=packer   # Terraform finds the newest AMI tagged role=web-image
+   # then terraform apply as in 01a; nothing to configure, the image is baked
+   ```
+   </details>
    **You should see:** `Apply complete!`, then `nothing to configure: the image is baked`.
 3. **Check the page.** nginx was there at first boot. Only `config.json` is written then, by `user_data`, because it differs per instance.
    ```bash
@@ -29,6 +44,13 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    ```bash
    make patch ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   cd ansible
+   ansible-playbook -i inventory/staging.ini patch.yml   # dnf updates on every server of staging
+   ```
+   </details>
    **You should see:** `already up to date (security only), reboot not needed, page answers (HTTP 200)` and `failed=0`.
 5. **Run the full playbook.** It shows what the image already did.
    ```bash
@@ -67,6 +89,15 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
 make down ENV=staging TOOL=packer
 make image-clean YES=1
 ```
+<details><summary>What make runs</summary>
+
+```bash
+aws ec2 describe-images --region $AWS_REGION --owners self --filters Name=tag:role,Values=web-image --query 'Images[].ImageId' --output text
+# for each image id and its snapshots:
+aws ec2 deregister-image --region $AWS_REGION --image-id <ami>
+aws ec2 delete-snapshot --region $AWS_REGION --snapshot-id <snap>
+```
+</details>
 **You should see:** `Destroy complete! Resources: 9 destroyed.`, then `Deregistered ami-...` and `Deleted snap-...`. Without `YES=1` it asks first.
 
 ## Check yourself

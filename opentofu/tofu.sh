@@ -11,4 +11,5 @@ restore() {
 trap restore EXIT
 trap 'exit 130' INT TERM
 if [ -f .terraform.lock.tofu.hcl ]; then cp .terraform.lock.tofu.hcl .terraform.lock.hcl; else rm -f .terraform.lock.hcl; fi
+printf "+ cd terraform && tofu %s   (with OpenTofu's own lock file swapped in for the run)\n" "$*" >&2
 tofu "$@"

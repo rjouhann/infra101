@@ -12,10 +12,11 @@ ARGOCD_VERSION=v3.6.3
 ARGOCD_REPO="${ARGOCD_REPO:-github}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/hosts/$ENV_NAME.env"        # HOST_IP, SSH_USER, SSH_KEY, LAB_*
+source "$ROOT/lib/run.sh"
 source "$ROOT/lib/k3s.sh"
 cd "$ROOT"
 
-command -v kubectl >/dev/null || brew install kubectl
+command -v kubectl >/dev/null || run brew install kubectl
 
 # 1-3. Kubernetes on the instance, and a kubeconfig for it in argocd/.kube/<env>.yaml.
 wait_for_ssh
@@ -24,16 +25,18 @@ fetch_kubeconfig
 wait_for_k3s
 
 # 4. Argo CD itself (pinned version). --server-side because its CRDs are too big for a plain apply.
+show "kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -"
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd --server-side --force-conflicts \
+run kubectl apply -n argocd --server-side --force-conflicts \
   -f "https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/install.yaml"
-kubectl -n argocd wait --for=condition=Available deploy --all --timeout=600s
-kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
+run kubectl -n argocd wait --for=condition=Available deploy --all --timeout=600s
+run kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
 
 # 5. Where Argo CD finds the chart.
 if [ "$ARGOCD_REPO" = local ]; then
   REPO_URL=git://git-server.argocd.svc/repo.git
   # Make a throwaway Git repo holding one commit with the files of this folder (committed or not, not git-ignored).
+  show "snapshot of this folder -> temporary git repo -> ssh $SSH_USER@$HOST_IP: unpack in /srv/git/repo.git"
   TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
   mkdir "$TMP/work"
   git ls-files -co --exclude-standard -z | COPYFILE_DISABLE=1 tar --null -T - -cf - | tar -C "$TMP/work" -xf -
@@ -44,14 +47,15 @@ if [ "$ARGOCD_REPO" = local ]; then
   # Copy it to the instance, where the in-cluster git server serves it.
   COPYFILE_DISABLE=1 tar --no-xattrs -C "$TMP" -cf - repo.git | remote \
     'sudo mkdir -p /srv/git && sudo rm -rf /srv/git/repo.git && sudo tar -C /srv/git --no-same-owner -xf -'
-  kubectl apply -f argocd/git-server.yaml
-  kubectl -n argocd rollout status deploy/git-server --timeout=300s
+  run kubectl apply -f argocd/git-server.yaml
+  run kubectl -n argocd rollout status deploy/git-server --timeout=300s
 else
   REPO_URL=https://github.com/rjouhann/infra101.git   # public clone; a private repo needs a deploy key (README)
 fi
 
 # 6. The Application: "deploy the chart at <repo>/helm/hello into this cluster and keep it that way".
 #    The facts of this deployment go in as Helm parameters (the equivalent of --set); the page comes from the repo.
+show "kubectl apply -f - (the Application \"hello\": repo $REPO_URL, path helm/hello, parameters from hosts/$ENV_NAME.env)"
 kubectl apply -f - <<YAML
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -83,16 +87,17 @@ spec:
       selfHeal: true   # undo changes made by hand in the cluster
 YAML
 # Do not wait for the next poll (every 3 minutes): ask Argo CD to look at Git now.
-kubectl -n argocd annotate application hello argocd.argoproj.io/refresh=hard --overwrite
+run kubectl -n argocd annotate application hello argocd.argoproj.io/refresh=hard --overwrite
 
 # 7. Wait until the cluster matches Git.
 echo "Waiting for the application to sync ..."
+show "kubectl -n argocd get application hello -o jsonpath=... (every 5 seconds until Synced/Healthy)"
 for _ in $(seq 60); do
   state="$(kubectl -n argocd get application hello -o jsonpath='{.status.sync.status}/{.status.health.status}' 2>/dev/null || true)"
   [ "$state" = "Synced/Healthy" ] && break
   sleep 5
 done
-kubectl -n argocd get applications
+run kubectl -n argocd get applications
 [ "$state" = "Synced/Healthy" ] || { echo "Not synced: kubectl -n argocd describe application hello"; exit 1; }
 
 echo "Open http://$HOST_IP ($LAB_ENV, argocd, repo: $ARGOCD_REPO)"

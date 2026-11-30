@@ -7,19 +7,23 @@ set -euo pipefail
 ENV_NAME="${1:?usage: chef/run.sh <env>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/hosts/$ENV_NAME.env"        # HOST_IP, SSH_USER, SSH_KEY, LAB_*
+source "$ROOT/lib/run.sh"                 # show, run, show_ssh: print each command with a "+ " prefix
 
 SSH_OPTS=(-i "$SSH_KEY" -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$ROOT/chef/.known_hosts")
-remote() { ssh "${SSH_OPTS[@]}" "$SSH_USER@$HOST_IP" "$@"; }
+remote() { show_ssh "$@"; ssh "${SSH_OPTS[@]}" "$SSH_USER@$HOST_IP" "$@"; }
+remote_q() { ssh "${SSH_OPTS[@]}" "$SSH_USER@$HOST_IP" "$@"; }   # no printing: used while retrying
 
 # 1. A freshly launched instance may still be booting: retry SSH for up to 5 minutes.
 echo "Waiting for SSH on $HOST_IP ..."
+show_ssh true "(retried every 5 seconds)"
 for _ in $(seq 60); do
-  remote true 2>/dev/null && break
+  remote_q true 2>/dev/null && break
   sleep 5
 done
-remote true
+remote_q true
 
 # 2. Copy the cookbook and the page to the instance.
+show "tar -C . -cf - chef/cookbooks app/index.html | ssh ... (unpack in /tmp/chef-lab)"
 COPYFILE_DISABLE=1 tar -C "$ROOT" -cf - chef/cookbooks app/index.html | remote '
   sudo rm -rf /tmp/chef-lab && mkdir -p /tmp/chef-lab && tar -C /tmp/chef-lab -xf - &&
   mv /tmp/chef-lab/app/index.html /tmp/chef-lab/index.html'

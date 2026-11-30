@@ -19,11 +19,30 @@
    ```bash
    make init BIN=tofu
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_DATA_DIR=.terraform-tofu   # OpenTofu's own provider cache
+   ./opentofu/tofu.sh init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" \
+     -backend-config="region=$AWS_REGION" -backend-config="workspace_key_prefix=tofu-env"
+   ./opentofu/tofu.sh workspace new staging; ./opentofu/tofu.sh workspace new prod
+   # tofu.sh swaps in .terraform.lock.tofu.hcl, runs `tofu` in terraform/, then swaps the Terraform lock file back
+   ```
+   </details>
    **You should see:** `OpenTofu has been successfully initialized!`
 3. **Plan.**
    ```bash
    make plan ENV=staging BIN=tofu
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging TF_DATA_DIR=.terraform-tofu
+   export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
+   export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
+   ./opentofu/tofu.sh plan   # same as terraform plan; `apply`, `output -raw url` and `destroy` work the same way
+   ```
+   </details>
    **You should see:** `Plan: 9 to add, 0 to change, 0 to destroy.` The same plan as Terraform.
 4. **Apply.** Type `yes` when asked.
    ```bash

@@ -15,6 +15,17 @@ Day 1: configure. You need a server from 01a (`make deploy` creates it for you).
    ```bash
    make deploy ENV=staging TOOL=puppet
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_VAR_config_tool=puppet   # then terraform apply as in 01a; make configure then runs ./puppet/run.sh staging:
+   . hosts/staging.env   # HOST_IP, SSH_USER, SSH_KEY, LAB_*
+   scp -r puppet/manifests puppet/modules app/index.html $SSH_USER@$HOST_IP:/opt/puppet-lab/
+   ssh $SSH_USER@$HOST_IP 'sudo dnf install -y openvox-agent'   # once; the script first adds the OpenVox repo RPM
+   ssh $SSH_USER@$HOST_IP 'set -a; . /opt/puppet-lab/facts.env; set +a; sudo --preserve-env env PATH=/opt/puppetlabs/bin:$PATH \
+     puppet apply --modulepath=/opt/puppet-lab/modules /opt/puppet-lab/manifests/site.pp'   # facts.env holds FACTER_lab_* from the LAB_* values
+   ```
+   </details>
    **You should see:** `puppet: waiting for SSH on <ip>`, an agent install, then a Puppet summary listing the changes. `make url ENV=staging TOOL=puppet` shows the page, footer `puppet`.
 2. **Read the code.**
    ```bash
@@ -30,6 +41,14 @@ Day 1: configure. You need a server from 01a (`make deploy` creates it for you).
    ```bash
    make puppet-agent ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   scp puppet/agent/puppet-apply.* $SSH_USER@$HOST_IP:/tmp/
+   ssh $SSH_USER@$HOST_IP 'sudo mv /tmp/puppet-apply.* /etc/systemd/system/ && sudo systemctl daemon-reload \
+     && sudo systemctl enable --now puppet-apply.timer'   # runs the same puppet apply every 2 minutes
+   ```
+   </details>
    **You should see:** `puppet-agent: timer installed on <ip>`.
 5. **Watch the log.**
    ```bash
@@ -54,6 +73,16 @@ Then `exit`.
    make down ENV=staging TOOL=puppet
    make deploy ENV=staging TOOL=chef
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   export TF_VAR_config_tool=chef   # terraform apply as in 01a, then ./chef/run.sh staging:
+   . hosts/staging.env
+   tar -cf - chef/cookbooks app/index.html | ssh $SSH_USER@$HOST_IP 'mkdir -p /tmp/chef-lab && tar -C /tmp/chef-lab -xf -'
+   ssh $SSH_USER@$HOST_IP 'curl -fsSL https://omnitruck.cinc.sh/install.sh | sudo bash -s -- -P cinc -v 18'   # once
+   ssh $SSH_USER@$HOST_IP 'cd /tmp/chef-lab && sudo cinc-client --local-mode --config client.rb -j node.json'   # client.rb and node.json are written from the LAB_* values
+   ```
+   </details>
    **You should see:** the Cinc client installing, then about `6/6 resources updated` (the nginx reload counts as one extra).
 7. **Read the recipe.** Plain Ruby, run in the order written.
    ```bash
