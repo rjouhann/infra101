@@ -119,6 +119,10 @@ terraform destroy   # any TF_VAR_config_tool works: destroy removes everything i
 
 Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
 
+The state file stays in S3, now empty (`terraform state list` prints nothing), and the bucket keeps its earlier
+versions. Your local copy in `state/` is not touched: it still lists the old server and its private key. Refresh it
+with `make state ENV=staging` or delete it.
+
 ## Check yourself
 1. What does `make plan` change?
 2. Where is the state, and why does it matter?

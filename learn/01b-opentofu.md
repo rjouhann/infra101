@@ -116,6 +116,10 @@ make down ENV=staging BIN=tofu
 ```
 Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
 
+The state file stays in S3 (under `tofu-env/`), now empty (`tofu state list` prints nothing), and the bucket keeps its earlier
+versions. Your local copy in `state/` is not touched: it still lists the old server and its private key. Refresh it
+with `make state ENV=staging BIN=tofu` or delete it.
+
 ## Check yourself
 1. Why did OpenTofu appear?
 2. Why does the lab keep separate state for the two tools?

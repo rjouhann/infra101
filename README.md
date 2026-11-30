@@ -212,6 +212,9 @@ make image-clean                      # baked AMIs and snapshots (small monthly 
 make vault-down                       # local Vault, if started
 ```
 
+`make down` empties the state in S3 but keeps the file and its earlier versions (the bucket is versioned). The local
+copies in `state/` are not updated: refresh them with `make state ENV=…` or delete the folder (`rm -rf state`).
+
 The Free Tier covers 750 t3.micro hours a month in total, so two environments running all month use it twice over.
 t3.small (Helm, Argo CD) is not covered.
 
