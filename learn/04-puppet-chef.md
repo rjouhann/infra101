@@ -65,7 +65,7 @@ echo '{"hacked": true}' | sudo tee /usr/share/nginx/html/config.json
 ```
 Reload `/config.json`: it shows your edit. Wait up to 2 minutes: it is back, and the journal says `content changed`. Also try `sudo systemctl stop nginx`: Puppet restarts it.
 
-**Then change the code, not the server.** Change the `accent` of `staging` in `terraform/variables.tf`, then `make up ENV=staging TOOL=puppet` and `make configure ENV=staging TOOL=puppet`. The timer only applies the copy already on the server, so nothing changes until `configure`. Put the old colour back the same way.
+**Then change the code, not the server.** Change the `accent` of `staging` in `terraform/envs/staging/main.tf`, then `make up ENV=staging TOOL=puppet` and `make configure ENV=staging TOOL=puppet`. The timer only applies the copy already on the server, so nothing changes until `configure`. Put the old colour back the same way.
 
 Then `exit`.
 

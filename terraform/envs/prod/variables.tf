@@ -1,3 +1,6 @@
+# The inputs make and CI pass (TF_VAR_*). They are handed to the module in main.tf.
+# What differs per environment is not here: it is in main.tf.
+
 variable "region" {
   description = "The project's selected Region. Every Regional resource must live here. make passes AWS_REGION."
   type        = string
@@ -16,12 +19,6 @@ variable "domain" {
   default     = "rjouhann.net"
 }
 
-variable "environment" {
-  description = "staging or prod. Empty = the current workspace (local use). A CI runner that stays in the default workspace sets it."
-  type        = string
-  default     = ""
-}
-
 variable "deployment" {
   description = "Names the resources (tf-ansible-<deployment>) and the DNS record (<deployment>.demo.<domain>). Empty = the environment."
   type        = string
@@ -35,7 +32,7 @@ variable "ssh_public_key" {
 }
 
 variable "write_local_files" {
-  description = "Write keys/<deployment>.pem and ../ansible/inventory/<deployment>.ini for make. A CI runner sets false."
+  description = "Write terraform/keys/<deployment>.pem, ansible/inventory/<deployment>.ini and hosts/<deployment>.env for make. A CI runner sets false."
   type        = bool
   default     = true
 }
@@ -85,36 +82,4 @@ variable "config_tool" {
     condition     = contains(["ansible", "puppet", "chef", "helm", "argocd", "packer"], var.config_tool)
     error_message = "config_tool must be one of: ansible, puppet, chef, helm, argocd, packer."
   }
-}
-
-# Per-environment settings, picked by var.environment or else the current workspace
-# (`terraform workspace select staging|prod`).
-locals {
-  environments = {
-    staging = {
-      accent = "#F2A93B" # banner colour on the page
-    }
-    prod = {
-      accent = "#2c51cb"
-    }
-  }
-
-  # Per-tool sizing. t3.micro is the Free Tier type in most Regions; k3s (helm, argocd) needs more memory.
-  tools = {
-    ansible = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
-    puppet  = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
-    chef    = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
-    packer  = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
-    helm    = { instance_type = "t3.small", volume_size = 20, kubernetes = true }
-    argocd  = { instance_type = "t3.small", volume_size = 20, kubernetes = true }
-  }
-
-  tool       = var.config_tool
-  tool_cfg   = local.tools[local.tool]
-  env        = var.environment != "" ? var.environment : terraform.workspace
-  known      = contains(keys(local.environments), local.env)
-  settings   = merge(local.known ? local.environments[local.env] : local.environments.staging, local.tool_cfg) # plan is refused below anyway
-  deployment = var.deployment != "" ? var.deployment : local.env
-  name       = "tf-ansible-${local.deployment}"
-  fqdn       = var.dns_enabled ? "${local.deployment}.demo.${var.domain}" : "" # empty = no DNS name
 }

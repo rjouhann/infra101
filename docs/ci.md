@@ -4,7 +4,7 @@ Three workflows in `.github/workflows/`. They cover Terraform only. Ansible, Pup
 
 ## Plan on every pull request (`terraform.yml`)
 
-Open a pull request that touches `terraform/`, `policy/` or `app/`. For staging and prod, CI runs `fmt`, `validate`, `plan` and the policy rules (`policy/*.rego`, via conftest). It posts one comment per environment with the plan summary and policy result, and fails on any deny. Nothing is applied.
+Open a pull request that touches `terraform/`, `policy/` or `app/`. For staging and prod (one folder each under `terraform/envs/`), CI runs `fmt`, `validate`, `plan` and the policy rules (`policy/*.rego`, via conftest). It posts one comment per environment with the plan summary and policy result, and fails on any deny. Nothing is applied.
 
 The reviewer sees what will happen to the real infrastructure, not only the code diff. Atlantis, HCP Terraform, Spacelift and env0 sell the same idea with more features (apply by comment, approvals, cost estimates).
 

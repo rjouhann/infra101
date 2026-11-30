@@ -25,8 +25,7 @@
    <details><summary>What make runs</summary>
 
    ```bash
-   export TF_WORKSPACE=staging   # plus the TF_VAR_* and AWS settings from 01a
-   cd terraform
+   cd terraform/envs/staging
    terraform plan -input=false -lock-timeout=5m -out=../policy/.out/tfplan
    terraform show -json ../policy/.out/tfplan > ../policy/.out/plan.json   # the plan as JSON
    conftest test --policy ../policy ../policy/.out/plan.json                # deny rules fail the run, warn rules only print
@@ -34,12 +33,12 @@
    </details>
 
    **You should see:** a conftest summary like `... passed, 0 warnings, 0 failures`.
-4. **Break a rule.** In `terraform/variables.tf`, in `local.tools`, change the `ansible` instance type from `"t3.micro"` to `"t3.large"`. Save.
+4. **Break a rule.** In `terraform/modules/web/variables.tf`, in `local.tools`, change the `ansible` instance type from `"t3.micro"` to `"t3.large"`. Save.
 5. **Check again.**
    ```bash
    make policy ENV=staging
    ```
-   **You should see:** `FAIL - ... aws_instance.web[0]: instance type "t3.large" is not allowed (use t3.micro, t3.small or t3.medium)`, and `make` ends with an error.
+   **You should see:** `FAIL - ... module.web.aws_instance.web[0]: instance type "t3.large" is not allowed (use t3.micro, t3.small or t3.medium)`, and `make` ends with an error.
 6. **Undo the edit** by hand (`"t3.large"` back to `"t3.micro"`) and run `make policy ENV=staging`.
    **You should see:** the pass line again.
 
@@ -65,7 +64,7 @@
 ## Clean up
 Nothing was created. Check that your edits are undone:
 ```bash
-git diff --stat terraform/variables.tf policy/terraform.rego
+git diff --stat terraform/modules/web/variables.tf policy/terraform.rego
 ```
 **You should see:** no output.
 

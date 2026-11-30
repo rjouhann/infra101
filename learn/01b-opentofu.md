@@ -4,7 +4,7 @@
 > **Time:** about 10 minutes · **Cost:** about 1 cent per hour (t3.micro) · **Creates in AWS:** the same as 01a: 1 EC2 instance, a security group, a key pair, plus a DNS record
 
 ## Before you start
-- Step [01a Terraform](01a-terraform.md) done and cleaned up: `make down ENV=staging` with Terraform, then `cd terraform && TF_WORKSPACE=staging terraform state list` prints nothing. Use the tools one after the other, never with live resources from both: both create the same names, so an OpenTofu apply next to Terraform's servers fails on the duplicate key pair and security group (and would overwrite the key file).
+- Step [01a Terraform](01a-terraform.md) done and cleaned up: `make down ENV=staging` with Terraform, then `cd terraform/envs/staging && terraform state list` prints nothing. Use the tools one after the other, never with live resources from both: both create the same names, so an OpenTofu apply next to Terraform's servers fails on the duplicate key pair and security group (and would overwrite the key file).
 - Then `make init BIN=tofu` (step 2) switches the folder to OpenTofu.
 - `brew install opentofu`, and the one-time setup in [00 Start here](00-start-here.md).
 - Like 01a, this is Day 0: stop after `make up`. Nothing configures the server.
@@ -24,14 +24,14 @@
 
    ```bash
    export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
-   cd terraform
-   tofu init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" \
-     -backend-config="region=$AWS_REGION" -backend-config="workspace_key_prefix=tofu-env"
-   tofu workspace new staging; tofu workspace new prod   # -reconfigure is what switches the folder from Terraform to OpenTofu
+   for e in staging prod; do
+     (cd terraform/envs/$e && tofu init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" \
+       -backend-config="region=$AWS_REGION" -backend-config="key=tofu/$e/terraform.tfstate")
+   done   # -reconfigure switches the folders from Terraform to OpenTofu; the key keeps OpenTofu's state apart
    ```
    </details>
 
-   **You should see:** `OpenTofu has been successfully initialized!` `git status` now shows `terraform/.terraform.lock.hcl` modified: OpenTofu wrote its own registry entries. That is expected.
+   **You should see:** `OpenTofu has been successfully initialized!` `git status` now shows `terraform/envs/*/.terraform.lock.hcl` modified: OpenTofu wrote its own registry entries. That is expected.
 3. **Plan.**
    ```bash
    make plan ENV=staging BIN=tofu
@@ -39,10 +39,10 @@
    <details><summary>What make runs</summary>
 
    ```bash
-   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
    export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
    export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
-   cd terraform && tofu plan   # same as terraform plan; `apply`, `output -raw url` and `destroy` work the same way
+   cd terraform/envs/staging && tofu plan   # same as terraform plan; `apply`, `output -raw url` and `destroy` work the same way
    ```
    </details>
 
@@ -61,23 +61,26 @@
    ```bash
    aws s3 ls s3://<your state bucket>/
    ```
-   **You should see:** two prefixes: `env/` (Terraform) and `tofu-env/` (OpenTofu).
+   **You should see:** two kinds of keys: `staging/` and `prod/` (Terraform) and `tofu/` (OpenTofu).
 7. **See what OpenTofu changed in the lock file.**
    ```bash
-   git diff --stat terraform/.terraform.lock.hcl
+   git diff --stat terraform/envs
    ```
-   **You should see:** the lock file modified: its providers now come from `registry.opentofu.org`. `make init` (Terraform) writes them back, or run `git checkout terraform/.terraform.lock.hcl`.
+   **You should see:** the lock file modified: its providers now come from `registry.opentofu.org`. `make init` (Terraform) writes them back, or run `git checkout terraform/envs`.
 
 ## Break it on purpose
 Run these while OpenTofu's staging is up (after step 4), before you clean up.
 
-1. **Use a flag only OpenTofu has.** Change the `accent` of `staging` in `terraform/variables.tf` (as in 01a), then
+1. **Use a flag only OpenTofu has.** Change the `accent` of `staging` in `terraform/envs/staging/main.tf` (as in 01a), then
    plan without the two local files it touches:
    ```bash
-   cd terraform && TF_WORKSPACE=staging tofu plan -exclude=local_file.host_env -exclude=local_file.inventory; cd ..
+   cd terraform/envs/staging && tofu plan -exclude=module.web.local_file.host_env -exclude=module.web.local_file.inventory; cd ../../..
    ```
-   **You should see:** `No changes`. `-exclude` skips resources; Terraform has only `-target`, the opposite. Try the
-   same with `terraform plan -exclude=...`: `Failed to parse command-line flags`. This is how the two tools drift
+   **You should see:** no resource in the plan, only `Changes to Outputs` (the `inventory` output shows the new accent:
+   outputs are not resources, so `-exclude` does not skip them) and `Warning: Resource targeting is in effect`. Without
+   the two flags, the plan replaces both files. The resources live in the module, hence the `module.web.` prefix in
+   their address (`tofu state list` shows it). `-exclude` skips resources; Terraform has only `-target`, the
+   opposite. Try the same with `terraform plan -exclude=...`: `Failed to parse command-line flags`. This is how the two tools drift
    apart: same language, a few features on one side only. Put the old accent back.
 2. **Forget to switch.** Run Terraform in the folder OpenTofu initialized:
    ```bash
@@ -116,7 +119,7 @@ Links checked on 30 November 2026 (Terraform 1.17, OpenTofu 1.13).
 
 ## What just happened
 - You ran the same code with a different program and got the same plan and the same infrastructure.
-- `BIN=tofu` keeps a separate state path (`tofu-env/`), so trying it is safe.
+- `BIN=tofu` keeps a separate state key (`tofu/<env>/`), so trying it is safe.
 - Switching tools is an explicit `make init`. The two tools record providers under different registry names, so the lock file changes each time.
 
 ## In real life
@@ -132,7 +135,7 @@ make init            # switch back to Terraform for the next steps
 ```
 Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
 
-The state file stays in S3 (under `tofu-env/`), now empty (`tofu state list` prints nothing), and the bucket keeps its earlier
+The state file stays in S3 (under `tofu/staging/`), now empty (`tofu state list` prints nothing), and the bucket keeps its earlier
 versions. Your local copy in `state/` is not touched: it still lists the old server and its private key. Refresh it
 with `make state ENV=staging BIN=tofu` or delete it.
 

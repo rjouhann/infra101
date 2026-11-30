@@ -34,6 +34,6 @@ make down ENV=staging TOOL=chef        # destroy when done
 
 ## Exercise
 
-The accent is set per environment in `terraform/variables.tf` and ends up in `LAB_ACCENT`. To see Chef react without Terraform, edit `LAB_ACCENT` in `hosts/staging.env` (for example `#2BB673`) and run `make configure ENV=staging TOOL=chef`. Only `template[config.json]` reports an update, and the accent changes after a refresh.
+The accent is set per environment in `terraform/envs/<env>/main.tf` and ends up in `LAB_ACCENT`. To see Chef react without Terraform, edit `LAB_ACCENT` in `hosts/staging.env` (for example `#2BB673`) and run `make configure ENV=staging TOOL=chef`. Only `template[config.json]` reports an update, and the accent changes after a refresh.
 
 Walkthrough: [learn/04-puppet-chef.md](../learn/04-puppet-chef.md).

@@ -1,11 +1,16 @@
+terraform/envs/*/.terraform/
+terraform/envs/*/terraform.tfstate*
+terraform/envs/*/tfplan
+terraform/envs/*/plan.*
+terraform/envs/*/comment.md
 terraform/.terraform/
 terraform/terraform.tfstate*
-terraform/terraform.tfstate.d/
+terraform/terraform.tfstate.d/   # old leftovers from when the lab used workspaces
 terraform/keys/
 ansible/inventory/*.ini
 ansible/.known_hosts
 hosts/*.env
-terraform/*.tfplan
+terraform/envs/*/*.tfplan
 .tfstate-local-backup*/
 .DS_Store
 local.mk

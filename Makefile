@@ -1,6 +1,9 @@
 # make <target> ENV=staging|prod
 # Settings (AWS profile, Region, state bucket, optional Cloudflare token) come from local.mk: copy local.mk.example.
 ENV ?= staging
+ifeq ($(filter $(ENV),staging prod),)
+$(error ENV must be staging or prod, got "$(ENV)")
+endif
 # TOOL: ansible | puppet | chef | helm | argocd | packer (one tool per instance)
 TOOL ?= ansible
 # BIN: terraform | tofu (OpenTofu, see docs/opentofu.md). Each has its own state key. Run `make init BIN=...` to switch.
@@ -29,20 +32,18 @@ export TF_VAR_config_tool = $(TOOL)
 # COUNT: how many servers (TOOL=ansible only). make down does not need it: destroy removes everything in the state.
 COUNT ?= 1
 export TF_VAR_instance_count = $(COUNT)
-# TF_WORKSPACE picks the environment per command, so two shells can work on staging and prod at once.
+# Each environment is a folder (terraform/envs/staging, terraform/envs/prod) with its own state, so every command runs
+# in the folder of ENV, and two shells can work on staging and prod at once.
 # BIN=tofu runs OpenTofu in the same folder, exactly like Terraform. Use one tool at a time: `make init BIN=tofu`
-# switches terraform/ to OpenTofu (-reconfigure), `make init` switches back. Each tool has its own state key prefix,
-# so they never share state. While on OpenTofu, terraform/.terraform.lock.hcl shows as modified: that is expected.
-ifeq ($(BIN),tofu)
-PREFIX_ARG = -backend-config="workspace_key_prefix=tofu-env"
-endif
-RUN = cd terraform && $(BIN)
-TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
+# switches the folders to OpenTofu (-reconfigure), `make init` switches back. Each tool has its own state key
+# (staging/terraform.tfstate, or tofu/staging/terraform.tfstate), so they never share state. While on OpenTofu,
+# the .terraform.lock.hcl files show as modified: that is expected.
+TF := cd terraform/envs/$(ENV) && $(BIN)
 
 # Learning aid: every target prints the commands it runs (lines starting with "+").
 # SHOWENV prints the settings make passes to Terraform (never the token itself).
 # RUNFN defines `show` (print a command) and `run` (print it, then run it) for the recipes that are shell blocks.
-SHOWENV = echo "+ env: TF_WORKSPACE=$(ENV) AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) TF_VAR_config_tool=$(TOOL) TF_VAR_instance_count=$(COUNT) TF_VAR_dns_enabled=$(if $(CLOUDFLARE_API_TOKEN),true,false) CLOUDFLARE_API_TOKEN=$(if $(CLOUDFLARE_API_TOKEN),<set>,<empty>)$(if $(filter vault,$(SECRETS)), TF_VAR_use_vault=true)"
+SHOWENV = echo "+ env: ENV=$(ENV) AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) TF_VAR_config_tool=$(TOOL) TF_VAR_instance_count=$(COUNT) TF_VAR_dns_enabled=$(if $(CLOUDFLARE_API_TOKEN),true,false) CLOUDFLARE_API_TOKEN=$(if $(CLOUDFLARE_API_TOKEN),<set>,<empty>)$(if $(filter vault,$(SECRETS)), TF_VAR_use_vault=true)"
 RUNFN = show() { printf '+ %s\n' "$$*" >&2; }; run() { show "$$@"; "$$@"; };
 
 .PHONY: state-bucket init plan up state configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
@@ -59,12 +60,15 @@ state-bucket:
 	run aws s3api put-public-access-block --bucket $$b --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true; \
 	run aws s3api put-bucket-tagging --bucket $$b --tagging 'TagSet=[{Key=project,Value=infra101}]'; \
 	echo "Set TF_STATE_BUCKET=$$b in local.mk"
-# -reconfigure: switching bucket or key never asks to migrate state. Lab state is disposable;
-# real teams use -migrate-state instead, so the existing state moves with them.
+# Initializes both environments. -reconfigure: switching bucket or key never asks to migrate state. Lab state is
+# disposable; real teams use -migrate-state instead, so the existing state moves with them.
 init:
 	@$(SHOWENV)
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
-	($(RUN) init -upgrade -reconfigure -backend-config="bucket=$(TF_STATE_BUCKET)" -backend-config="region=$(AWS_REGION)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
+	@$(RUNFN) for e in staging prod; do \
+	  show "cd terraform/envs/$$e && $(BIN) init -upgrade -reconfigure -backend-config=\"bucket=$(TF_STATE_BUCKET)\" -backend-config=\"region=$(AWS_REGION)\"$(if $(filter tofu,$(BIN)), -backend-config=\"key=tofu/$$e/terraform.tfstate\")"; \
+	  (cd terraform/envs/$$e && $(BIN) init -upgrade -reconfigure -backend-config="bucket=$(TF_STATE_BUCKET)" -backend-config="region=$(AWS_REGION)"$(if $(filter tofu,$(BIN)), -backend-config="key=tofu/$$e/terraform.tfstate")) || exit 1; \
+	done
 plan:
 	@$(SHOWENV)
 	$(TF) plan

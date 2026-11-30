@@ -44,7 +44,7 @@ env:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   CONFTEST_VERSION: "0.56.0"
-  # The Terraform variables of terraform/variables.tf that CI sets:
+  # The Terraform variables of terraform/envs/<env>/variables.tf that CI sets:
   TF_VAR_write_local_files: "false" # no key file or Ansible inventory written on the runner
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # optional
   TF_VAR_dns_enabled: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }} # no token = no DNS record
@@ -60,9 +60,10 @@ jobs:
         env: [staging, prod]
     # Two runs on the same environment never overlap (they would fight for the state lock).
     concurrency: terraform-${{ matrix.env }}
+    # Each environment is a folder with its own state: staging and prod are planned separately.
     defaults:
       run:
-        working-directory: terraform
+        working-directory: terraform/envs/${{ matrix.env }}
     steps:
       - uses: actions/checkout@v4
 
@@ -73,25 +74,21 @@ jobs:
 
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.17.2" # versions.tf asks for >= 1.10 (S3 lockfile locking)
+          terraform_version: "1.17.2" # providers.tf asks for >= 1.10 (S3 lockfile locking)
           terraform_wrapper: false # plain terraform output, easier to save in files
 
       - name: Format check
-        run: terraform fmt -check -recursive
+        run: terraform fmt -check -recursive ../..   # the whole terraform/ folder: modules and both environments
 
       - name: Init
         run: |
           terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION || 'eu-north-1' }}"
-          # The workspace is the environment. Create it the first time (make init does the same locally).
-          terraform workspace select -or-create "${{ matrix.env }}"
 
       - name: Validate
         run: terraform validate
 
       # With no ssh_public_key, Terraform generates a key pair in the plan: fine for a plan, nothing is applied.
       - name: Plan
-        env:
-          TF_WORKSPACE: ${{ matrix.env }}
         run: |
           terraform plan -lock-timeout=5m -out=tfplan -no-color | tee plan.txt
           terraform show -json tfplan > plan.json
@@ -107,7 +104,7 @@ jobs:
         id: policy
         run: |
           set +e
-          "$RUNNER_TEMP/conftest" test --policy ../policy --no-color plan.json > policy.txt 2>&1
+          "$RUNNER_TEMP/conftest" test --policy ../../../policy --no-color plan.json > policy.txt 2>&1
           echo "exit=$?" >> "$GITHUB_OUTPUT"
 
       - name: Write the comment
@@ -137,7 +134,7 @@ jobs:
         if: always()
         with:
           header: terraform-${{ matrix.env }}
-          path: terraform/comment.md
+          path: terraform/envs/${{ matrix.env }}/comment.md
 
       - name: Fail on policy deny
         if: steps.policy.outputs.exit != '0'
@@ -154,10 +151,9 @@ jobs:
     concurrency: terraform-${{ inputs.env }}
     env:
       TF_VAR_config_tool: ${{ inputs.tool }}
-      TF_WORKSPACE: ""
     defaults:
       run:
-        working-directory: terraform
+        working-directory: terraform/envs/${{ inputs.env }}
     steps:
       - uses: actions/checkout@v4
 
@@ -174,7 +170,6 @@ jobs:
       - name: Init
         run: |
           terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION || 'eu-north-1' }}"
-          terraform workspace select -or-create "${{ inputs.env }}"
 
       - name: Plan
         run: terraform plan -lock-timeout=5m -no-color -out=tfplan ${{ inputs.action == 'destroy' && '-destroy' || '' }}

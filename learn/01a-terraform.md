@@ -8,38 +8,44 @@
 - This step is **Day 0: provision**. You create the server but do not configure it. Configuration is Day 1 ([03 Ansible](03-ansible.md)). So you stop after `make up`, and the web server does not answer yet.
 
 ## Steps
-1. **Initialize.** Terraform downloads its providers and connects to the S3 state bucket. Each project or team usually has its own state bucket, versioned and private.
+1. **Look at the layout.** One shared module, and one folder per environment that calls it.
+   ```bash
+   ls terraform/modules/web terraform/envs
+   diff terraform/envs/staging/main.tf terraform/envs/prod/main.tf
+   ```
+   **You should see:** the module's files (`main.tf`, `dns.tf`, `variables.tf`...) and the folders `staging` and `prod`. The `diff` shows what differs between the environments: the name and the `accent` colour. Everything else lives in the module.
+2. **Initialize.** Terraform downloads its providers and connects to the S3 state bucket. Each project or team usually has its own state bucket, versioned and private.
    ```bash
    make init
    ```
-   **You should see:** `Terraform has been successfully initialized!`, then `staging` and `prod` workspaces (already existing is fine).
-2. **Plan.** A plan previews the work and changes nothing.
+   **You should see:** `Terraform has been successfully initialized!`, once for `staging` and once for `prod`: each environment is its own folder with its own state.
+3. **Plan.** A plan previews the work and changes nothing.
    ```bash
    make plan ENV=staging
    ```
    <details><summary>What make runs</summary>
 
    ```bash
-   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
    export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
    export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
-   cd terraform
+   cd terraform/envs/staging
    terraform plan
    ```
    </details>
 
    **You should see:** `Plan: 9 to add, 0 to change, 0 to destroy.` (instance, security group, key pair, DNS record, plus the key, inventory and host files Terraform writes).
-3. **Apply.** `make up` runs `terraform apply`. Type `yes` when asked.
+4. **Apply.** `make up` runs `terraform apply`. Type `yes` when asked.
    ```bash
    make up ENV=staging
    ```
    <details><summary>What make runs</summary>
 
    ```bash
-   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
    export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
    export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
-   cd terraform
+   cd terraform/envs/staging
    terraform apply
    mkdir -p ../state   # the read-only copy `make up` saves (state/ exists only after the first make up)
    terraform state pull > ../state/terraform-staging.tfstate
@@ -47,43 +53,42 @@
    </details>
 
    **You should see:** `Apply complete! Resources: 9 added, 0 changed, 0 destroyed.`
-4. **Read the outputs.** Outputs are values Terraform prints after an apply.
+5. **Read the outputs.** Outputs are values Terraform prints after an apply.
    ```bash
    make url ENV=staging
-   cd terraform && TF_WORKSPACE=staging terraform output public_ip; cd ..
+   cd terraform/envs/staging && terraform output public_ip; cd ../../..
    ```
    <details><summary>What make runs</summary>
 
    ```bash
-   export TF_WORKSPACE=staging
-   cd terraform
+   cd terraform/envs/staging
    terraform output -raw url   # the DNS name, or the public IP without Cloudflare
    ```
    </details>
 
    **You should see:** `http://staging.demo.rjouhann.net` and the instance's public IP. Port 80 does not answer yet: nothing serves the page until Day 1.
-5. **List what Terraform tracks.** This is the state.
+6. **List what Terraform tracks.** This is the state.
    ```bash
-   cd terraform && TF_WORKSPACE=staging terraform state list; cd ..
+   cd terraform/envs/staging && terraform state list; cd ../../..
    ```
-   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `env/staging/`. `make up` also saved a read-only copy to look at: open `state/terraform-staging.tfstate` (JSON). `make state ENV=staging` refreshes it.
-6. **Plan again.** Reality now matches the code.
+   **You should see:** `module.web.aws_instance.web[0]`, `module.web.aws_security_group.web`, `module.web.aws_key_pair.this`, `module.web.cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `staging/terraform.tfstate`. `make up` also saved a read-only copy to look at: open `state/terraform-staging.tfstate` (JSON). `make state ENV=staging` refreshes it.
+7. **Plan again.** Reality now matches the code.
    ```bash
    make plan ENV=staging
    ```
    **You should see:** `No changes. Your infrastructure matches the configuration.`
 
 ## Break it on purpose
-1. Change the `accent` of `staging` in `locals.environments` in `terraform/variables.tf`, then plan.
+1. Change the `accent` of `staging` in `terraform/envs/staging/main.tf`, then plan.
    ```bash
    make plan ENV=staging
    ```
-   **You should see:** `Plan: 2 to add, 0 to change, 2 to destroy.` The two are `local_file.host_env` and
-   `local_file.inventory`, marked `-/+ must be replaced`: files on your laptop, rewritten because their content
+   **You should see:** `Plan: 2 to add, 0 to change, 2 to destroy.` The two are `module.web.local_file.host_env` and
+   `module.web.local_file.inventory`, marked `-/+ must be replaced`: files on your laptop, rewritten because their content
    changed (the `local_file` resource cannot be edited in place). `aws_instance.web` is not in the list, so the
    server stays. Read `# forces replacement` and `-/+` carefully in a plan: on a server it would mean a new one.
    Put the old value back.
-2. Look at the second workspace: `prod` has its own state, so its plan is separate.
+2. Look at the other environment: `prod` is another folder with its own state, so its plan is separate and your accent change does not touch it.
    ```bash
    make plan ENV=prod
    ```
@@ -92,7 +97,7 @@
 ## What just happened
 - **Plan, apply, destroy** is the Terraform loop. You review the plan before anything changes.
 - Terraform stores what it built in **state**, here in S3 with locking. Without state it cannot know what to change.
-- **Workspaces** (`staging`, `prod`) give each environment its own state from one codebase. `ENV` picks the workspace.
+- A **module** (`terraform/modules/web`) is code you write once and call with arguments. Each environment is a folder (`terraform/envs/staging`, `terraform/envs/prod`) with a short `main.tf` that calls the module, its own backend and its own state. `ENV` picks the folder. Separate folders mean separate state, separate permissions and separate reviews: a change to staging cannot touch prod.
 - **Outputs** pass facts such as the IP to people and to other tools. Terraform also wrote `ansible/inventory/staging.ini` for Day 1.
 - `TOOL=ansible` (the default) only sets the server size here. Terraform creates the same server for every tool.
 
@@ -100,7 +105,8 @@
 - Teams run `plan` on every pull request and `apply` after approval (see [08](08-drift-ci-secrets.md)).
 - State lives in a remote, locked, versioned bucket. Losing it is a serious incident.
 - Modules, one state per environment or team, and a private registry keep large estates manageable.
-- Words to know: **provider**, **state**, **workspace**, **plan**, **apply**.
+- Terraform **workspaces** are another way to keep several states under one folder. They suit short-lived copies of the same stack (a test environment per branch), not long-lived staging and prod.
+- Words to know: **provider**, **state**, **module**, **plan**, **apply**.
 
 ## Clean up
 ```bash
@@ -109,10 +115,10 @@ make down ENV=staging
 <details><summary>What make runs</summary>
 
 ```bash
-export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
 export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
 export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
-cd terraform
+cd terraform/envs/staging
 terraform destroy   # any TF_VAR_config_tool works: destroy removes everything in the state
 ```
 </details>

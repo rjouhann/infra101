@@ -54,7 +54,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    </details>
 
    **You should see:** `Created bucket infra101-tfstate-...` and `Set TF_STATE_BUCKET=infra101-tfstate-... in local.mk`. Put that name in `local.mk`.
-6. **Initialize.** It connects Terraform to your bucket and creates the two workspaces.
+6. **Initialize.** It connects each environment (`staging` and `prod`, one folder each under `terraform/envs/`) to your bucket.
    ```bash
    make init
    ```
@@ -62,15 +62,15 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
 
    ```bash
    export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
-   cd terraform
-   terraform init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"
-   terraform workspace new staging; terraform workspace new prod   # "already exists" is fine
+   for e in staging prod; do
+     (cd terraform/envs/$e && terraform init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION")
+   done
    ```
    </details>
 
-   **You should see:** `Terraform has been successfully initialized!`, then the workspaces `staging` and `prod` created. If one exists already, that is fine.
+   **You should see:** `Terraform has been successfully initialized!` twice, once per environment.
 
-With Cloudflare, DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/variables.tf`). For another domain, add
+With Cloudflare, DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/envs/staging/variables.tf`). For another domain, add
 `export TF_VAR_domain = example.com` to `local.mk`.
 
 ## The path
@@ -81,7 +81,7 @@ root. Small differences in output (times, IDs, IPs) are normal.
 
 | Day | Step | What you learn | Time |
 |---|---|---|---|
-| 0 | [01a Terraform](01a-terraform.md) | Plan, apply, state, workspaces, destroy | 15 min |
+| 0 | [01a Terraform](01a-terraform.md) | Plan, apply, state, modules, destroy | 15 min |
 | 0 | [01b OpenTofu](01b-opentofu.md) | The same steps with the open-source fork, and how they differ | 10 min |
 | 0 | [02 Policy](02-policy.md) | Rules that stop a bad plan before it costs anything | 10 min |
 | 1 | [03 Ansible](03-ansible.md) | Push a configuration over SSH | 15 min |
@@ -122,7 +122,7 @@ Day 0 steps only plan or create empty infrastructure. Start with 01a.
 | **Desired state** | You describe how things should be. The tool works out what to do |
 | **Push / pull** | You run the tool and it reaches the machine / the machine fetches its own configuration |
 | **State** | Terraform's record of what it built. Here it lives in S3 |
-| **Workspace** | A separate copy of state under one codebase: `staging` and `prod` |
+| **Module** | A reusable folder of Terraform code. Each environment calls the same module `web` |
 | **Plan** | A preview of changes. Nothing is touched |
 | **Drift** | Real infrastructure no longer matches the code |
 | **Immutable** | You never change a running server: you build a new image and replace it |

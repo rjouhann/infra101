@@ -24,7 +24,7 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
    **You should see:** the Ansible recap with two IPs (`ok=8 ... failed=0` each), and `make url ENV=staging` printing `http://staging.demo.rjouhann.net`.
 2. **Check that both answer.** The page footer shows the instance id. Ask each server by its own address:
    ```bash
-   cd terraform && TF_WORKSPACE=staging terraform output public_ips && cd ..
+   cd terraform/envs/staging && terraform output public_ips && cd ../../..
    curl -s http://<first-ip>/config.json | grep instance_id
    curl -s http://<second-ip>/config.json | grep instance_id
    ```
@@ -72,13 +72,13 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
 3. **Forget COUNT.** Run `make plan ENV=staging` (no `COUNT`). Terraform wants to destroy the second server, because the code now says one. `COUNT` is part of the description: give it to `plan` and `up` every time.
 
 ## What just happened
-- **Scaling** is a number in the code. `instance_count` became `count`, so Terraform has `aws_instance.web[0]` and `[1]`. A `moved` block says the old single instance is `web[0]`, so existing environments are not replaced.
+- **Scaling** is a number in the code. `instance_count` became `count`, so Terraform has `module.web.aws_instance.web[0]` and `[1]`. Changing `COUNT` adds or removes servers; the others stay.
 - **DNS round robin**: one A record per server, all with the same name. A resolver returns every address and a browser picks one. It is simple, but nothing checks that a server is healthy.
 - **Patching** is idempotent: install the updates, reboot only when `needs-restarting -r` says so. `serial: 1` keeps the other server answering.
 - **Key rotation** is ordered so you cannot lock yourself out: add the new key, prove it logs in, then remove the old one. If any server fails the test, none loses its old key.
 - **Drift**: after rotation the servers have the new key, but Terraform believes the old one (in its state and the AWS key pair). The same happens whenever someone changes a managed thing by hand or with another tool.
 - **`make down` does not need `COUNT`.** Destroy removes everything in the state, so a forgotten `COUNT` cannot leave a server running.
-- Files: `ansible/patch.yml`, `ansible/rotate-ssh-key.yml`, and `instance_count` in `terraform/variables.tf`.
+- Files: `ansible/patch.yml`, `ansible/rotate-ssh-key.yml`, and `instance_count` in `terraform/modules/web/variables.tf`.
 
 ## In real life
 - **Load balancers and Auto Scaling groups** replace DNS round robin. A load balancer checks health and sends traffic only to healthy servers. A scaling group adds, removes and replaces servers by itself.

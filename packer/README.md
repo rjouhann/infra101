@@ -16,7 +16,7 @@ then launches instances from that image: nginx and the page are already there at
   for small changes but a server's state depends on its history.
 - **What still differs per instance**: the image holds only what is the same everywhere (nginx, the page).
   `config.json` (environment, hostname, instance id, deploy time) is written at first boot by the
-  `user_data` script in `terraform/main.tf`.
+  `user_data` script in `terraform/modules/web/main.tf`.
 
 ## How it works here
 

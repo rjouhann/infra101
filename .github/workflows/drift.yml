@@ -36,7 +36,7 @@ jobs:
     concurrency: terraform-${{ matrix.env }}
     defaults:
       run:
-        working-directory: terraform
+        working-directory: terraform/envs/${{ matrix.env }}
     steps:
       - uses: actions/checkout@v4
 
@@ -53,7 +53,6 @@ jobs:
       - name: Init
         run: |
           terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION || 'eu-north-1' }}"
-          terraform workspace select -or-create "${{ matrix.env }}"
 
       # An environment with no resources has nothing to drift from: its plan would just say "create everything".
       - name: Anything deployed?
@@ -83,7 +82,7 @@ jobs:
           TITLE: Drift in ${{ matrix.env }}
         run: |
           if [ "$CODE" = "1" ]; then
-            tail -n 40 terraform/plan.txt
+            tail -n 40 terraform/envs/${{ matrix.env }}/plan.txt
             echo "::error::terraform plan failed for ${{ matrix.env }}"
             exit 1
           fi
@@ -95,10 +94,10 @@ jobs:
               echo "The daily plan of \`${{ matrix.env }}\` found changes: the infrastructure no longer matches the code."
               echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
               echo
-              grep -E '^Plan:' terraform/plan.txt | head -1 || true
+              grep -E '^Plan:' terraform/envs/${{ matrix.env }}/plan.txt | head -1 || true
               echo
               echo '```'
-              head -c 50000 terraform/plan.txt
+              head -c 50000 terraform/envs/${{ matrix.env }}/plan.txt
               echo '```'
             } > body.md
             if [ -n "$number" ]; then

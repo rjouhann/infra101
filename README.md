@@ -35,7 +35,7 @@ S3 state bucket. Puppet, Chef, Helm and Argo CD run on the instance, so nothing 
 ```bash
 cp local.mk.example local.mk     # then fill it in
 make state-bucket                # once: creates infra101-tfstate-<account id>, put its name in local.mk
-make init                        # once: S3 backend, staging and prod workspaces
+make init                        # once: S3 backend for the staging and prod folders
 make deploy ENV=staging          # Terraform apply, then Ansible
 make url ENV=staging             # prints http://staging.demo.rjouhann.net (the instance IP without Cloudflare)
 make down ENV=staging            # destroy it when you are done
@@ -46,7 +46,7 @@ make down ENV=staging            # destroy it when you are done
 ```bash
 # state-bucket, init, deploy, url, down: see learn/00 and learn/01a for each one. In short:
 aws s3api create-bucket --bucket infra101-tfstate-<account id> --region $AWS_REGION ...   # make state-bucket
-terraform init -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"   # make init, in terraform/
+terraform init -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="region=$AWS_REGION"   # make init, in terraform/envs/staging and prod
 terraform apply, then ansible-playbook -i inventory/staging.ini site.yml                    # make deploy
 terraform output -raw url                                                                   # make url
 terraform destroy                                                                           # make down
@@ -59,7 +59,7 @@ Costs are for the instance only, while it runs.
 
 | Day | Step | What you learn | Command | Cost |
 |---|---|---|---|---|
-| 0 | [01a Terraform](learn/01a-terraform.md) | Plan, apply, state, workspaces | `make up ENV=staging` | t3.micro |
+| 0 | [01a Terraform](learn/01a-terraform.md) | Plan, apply, state, modules | `make up ENV=staging` | t3.micro |
 | 0 | [01b OpenTofu](learn/01b-opentofu.md) | Same steps, open-source fork | `make up ENV=staging BIN=tofu` | t3.micro |
 | 0 | [02 Policy](learn/02-policy.md) | Rules checked on the plan | `make policy ENV=staging` | free |
 | 1 | [03 Ansible](learn/03-ansible.md) | Push over SSH, agentless | `make deploy ENV=staging` | t3.micro |
@@ -99,9 +99,10 @@ ran and who approved it, and retries failed steps.
 
 ## Environments
 
-Environments are Terraform workspaces: `staging` and `prod`. Each has its own state in S3, SSH key, security group,
-instance and Ansible inventory. Per-environment settings (such as the accent colour) are in `locals.environments`
-in `terraform/variables.tf`. The `default` workspace is refused.
+Each environment is a folder, `terraform/envs/staging` and `terraform/envs/prod`, that calls the shared module
+`terraform/modules/web`. Each has its own backend and state in S3, SSH key, security group, instance and Ansible
+inventory. What differs per environment (the name and the accent colour) is in `envs/<env>/main.tf`. `ENV` picks the
+folder; anything other than `staging` or `prod` is refused.
 
 ## Choosing the tool (`TOOL`)
 
@@ -115,7 +116,7 @@ make deploy ENV=staging TOOL=puppet
 
 One tool per instance. The tool name goes into `user_data`, so switching `TOOL` on an existing environment replaces
 the instance. Use the same `TOOL` for `plan` and `down` as for `up`. The size follows the tool (`local.tools` in
-`terraform/variables.tf`):
+`terraform/modules/web/variables.tf`):
 
 | Tool | Instance | Root volume | Extra port |
 |---|---|---|---|
@@ -156,14 +157,14 @@ optional Cloudflare token. The Makefile exports `AWS_PROFILE`, `AWS_REGION` and 
 State is remote, in an S3 bucket you create once with `make state-bucket` (in your Region, versioned, private), with S3 lockfile locking
 (Terraform 1.10 or newer). `make init` passes the bucket name from `local.mk`. Keys:
 
-- Terraform: `env/<env>/terraform.tfstate`
-- OpenTofu (`BIN=tofu`): the same under `tofu-env/`, so the tools never share state. Use one tool at a time: `make init BIN=tofu` switches to OpenTofu, `make init` back. Destroy what one tool created before switching (`make down`): both would create the same names, so an apply next to the other tool's servers fails.
+- Terraform: `<env>/terraform.tfstate` (`staging/terraform.tfstate`, `prod/terraform.tfstate`)
+- OpenTofu (`BIN=tofu`): `tofu/<env>/terraform.tfstate`, so the tools never share state. Use one tool at a time: `make init BIN=tofu` switches to OpenTofu, `make init` back. Destroy what one tool created before switching (`make down`): both would create the same names, so an apply next to the other tool's servers fails.
 
 To look at it, `make up` also saves a read-only copy in `state/<bin>-<env>.tfstate` (git-ignored). `make state ENV=…`
 refreshes it at any time. Terraform never reads that copy: editing it changes nothing.
 
-A CI runner can stay in the default workspace and set `environment`, `deployment`, `ssh_public_key` and
-`write_local_files=false` instead (see `terraform/variables.tf`). The generated private key is also in the state
+A CI runner works in the same folders (`terraform/envs/<env>`) and sets `ssh_public_key` and
+`write_local_files=false` (see `terraform/envs/<env>/variables.tf`). The generated private key is also in the state
 (private, encrypted bucket): fine for a lab, not for real use.
 
 ## Make targets
@@ -172,7 +173,7 @@ Run `make <target>` with variables after it.
 
 | Target | What it does |
 |---|---|
-| `init` | Configure the S3 backend, create the `staging` and `prod` workspaces |
+| `init` | Configure the S3 backend of the `staging` and `prod` folders |
 | `plan` | `terraform plan` for `ENV` |
 | `up` | `terraform apply` for `ENV` |
 | `configure` | Run the tool's configuration step on the existing instance |
@@ -223,7 +224,7 @@ t3.small (Helm, Argo CD) is not covered.
 | Path | What |
 |---|---|
 | `learn/` | The walkthroughs |
-| `terraform/` | VPC, security group, key pair, instance, Cloudflare record; writes `keys/<env>.pem`, `ansible/inventory/<env>.ini`, `hosts/<env>.env` |
+| `terraform/` | `modules/web` (VPC lookup, security group, key pair, instance, Cloudflare record) and `envs/staging`, `envs/prod` (backend, providers, module call); writes `keys/<env>.pem`, `ansible/inventory/<env>.ini`, `hosts/<env>.env` |
 | `app/index.html` | The page, with a small snake game; reads `config.json` |
 | `ansible/`, `puppet/`, `chef/`, `packer/`, `helm/`, `argocd/` | One folder per tool, each with a README |
 | `policy/`, `vault/`, `docs/` | Rego rules, dev Vault, CI and OpenTofu notes plus `diagram.svg` |

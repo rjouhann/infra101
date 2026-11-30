@@ -30,7 +30,7 @@ make down ENV=prod TOOL=puppet        # destroy when done
 ## Exercise
 
 1. Open `http://<prod IP or name>/config.json` and note the `accent`.
-2. Change `accent` for `prod` in `locals.environments` in `terraform/variables.tf` and run `make up ENV=prod TOOL=puppet`. Terraform rewrites `hosts/prod.env` and changes nothing on the instance.
+2. Change `accent` for `prod` in `terraform/envs/prod/main.tf` and run `make up ENV=prod TOOL=puppet`. Terraform rewrites `hosts/prod.env` and changes nothing on the instance.
 3. Run `make configure ENV=prod TOOL=puppet`. Puppet lists one change, on `config.json`. Reload the page: the snake has a new colour.
 
 ## On a schedule

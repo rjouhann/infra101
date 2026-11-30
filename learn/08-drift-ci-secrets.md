@@ -23,10 +23,10 @@
    <details><summary>What make runs</summary>
 
    ```bash
-   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1 TF_WORKSPACE=staging
+   export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
    export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
    export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
-   cd terraform
+   cd terraform/envs/staging
    terraform plan -detailed-exitcode -input=false -lock-timeout=5m > /dev/null; echo $?   # 0 no drift, 2 drift, 1 error
    ```
    </details>
@@ -43,7 +43,7 @@
    make plan ENV=staging
    make up ENV=staging
    ```
-   **You should see:** `~ update in-place` on `aws_instance.web[0]` with `1 to change`, then `Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` Run `make drift ENV=staging` again: `No drift (staging)`.
+   **You should see:** `~ update in-place` on `module.web.aws_instance.web[0]` with `1 to change`, then `Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` Run `make drift ENV=staging` again: `No drift (staging)`.
 
 **Break it on purpose.** In the console, add an inbound SSH rule from `0.0.0.0/0` to the security group `tf-ansible-staging`. Run `make drift ENV=staging` (drift found), then `make policy ENV=staging`. The policy passes, because it checks the plan and the plan removes the rule. Policy checks what you are about to do. Drift checks what already happened. Fix it with `make up ENV=staging`.
 
@@ -63,7 +63,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
    **You should see:** no output.
 3. **Run the checks CI runs.**
    ```bash
-   (cd terraform && terraform fmt -check -recursive && terraform validate)
+   (cd terraform && terraform fmt -check -recursive) && (cd terraform/envs/staging && terraform validate)
    make policy ENV=staging
    ```
    **You should see:** `Success! The configuration is valid.` and the conftest pass line.
@@ -74,10 +74,10 @@ Terraform does not see inside the machine. If you delete the page on the server,
    gh secret set CLOUDFLARE_API_TOKEN   # optional: skip it if you do not use Cloudflare
    ```
    Then create the GitHub environment `production` with yourself as required reviewer (Settings > Environments).
-5. **Open a pull request.** Change the `accent` of `staging` in `terraform/variables.tf`, then:
+5. **Open a pull request.** Change the `accent` of `staging` in `terraform/envs/staging/main.tf`, then:
    ```bash
    git switch -c try-ci
-   git add terraform/variables.tf
+   git add terraform/envs/staging/main.tf
    git commit -m "Try the CI plan"
    git push -u origin try-ci
    gh pr create --fill
@@ -118,7 +118,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
    ```bash
    export VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=dev-only-token TF_VAR_use_vault=true
    export CLOUDFLARE_API_TOKEN=$(docker exec -e VAULT_ADDR=$VAULT_ADDR -e VAULT_TOKEN=$VAULT_TOKEN lab-vault vault kv get -field=api_token secret/lab/cloudflare)
-   # then the exports and terraform plan from 01a, with TF_WORKSPACE=prod
+   # then the exports and terraform plan from 01a, in terraform/envs/prod
    ```
    </details>
 

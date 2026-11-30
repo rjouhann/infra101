@@ -6,11 +6,7 @@
 # The provider reads CLOUDFLARE_API_TOKEN (the Makefile takes it from local.mk).
 # The token needs Zone:Read and DNS:Edit on the zone.
 
-# With DNS off there is no token and no record. The placeholder only stops the provider from complaining about a
-# missing or malformed credential; with count = 0 it never calls Cloudflare. With DNS on, null means "read CLOUDFLARE_API_TOKEN".
-provider "cloudflare" {
-  api_token = var.dns_enabled ? null : "dns_disabled_placeholder_token_000000000" # must look like a 40-char token
-}
+# The cloudflare provider is configured in each environment (envs/<env>/providers.tf).
 
 data "cloudflare_zone" "this" {
   count = var.dns_enabled ? 1 : 0
@@ -21,11 +17,6 @@ data "cloudflare_zone" "this" {
 
 # One A record per server, all with the same name: this is "round-robin DNS". A resolver gets every IP and a
 # browser picks one, so refreshing the page may land on another server. With one server it is a single record.
-moved {
-  from = cloudflare_dns_record.web
-  to   = cloudflare_dns_record.web[0]
-}
-
 resource "cloudflare_dns_record" "web" {
   count   = var.dns_enabled ? var.instance_count : 0
   zone_id = data.cloudflare_zone.this[0].zone_id

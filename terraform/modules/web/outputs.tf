@@ -55,11 +55,11 @@ output "inventory" {
 }
 
 output "ssh" {
-  value = "ssh -i ${abspath("${path.module}/keys/${local.deployment}.pem")} ec2-user@${aws_instance.web[0].public_ip}"
+  value = "ssh -i ${var.repo_root}/terraform/keys/${local.deployment}.pem ec2-user@${aws_instance.web[0].public_ip}"
 }
 
 output "ansible" {
-  value = "cd ../ansible && ansible-playbook -i inventory/${local.deployment}.ini site.yml"
+  value = "cd ansible && ansible-playbook -i inventory/${local.deployment}.ini site.yml"
 }
 
 output "vault_message" {
