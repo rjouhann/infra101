@@ -41,7 +41,8 @@
    export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
    cd terraform
    terraform apply
-   terraform state pull > ../state/terraform-staging.tfstate   # the read-only copy `make up` saves
+   mkdir -p ../state   # the read-only copy `make up` saves (state/ exists only after the first make up)
+   terraform state pull > ../state/terraform-staging.tfstate
    ```
    </details>
 
