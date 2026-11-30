@@ -74,17 +74,23 @@
     }
     function step() {
       dir = next;
-      const head = [(snake[0][0] + dir[0] + N) % N, (snake[0][1] + dir[1] + N) % N];
-      if (snake.some(([x, y]) => x === head[0] && y === head[1])) return stop(true);
+      const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
+      const eats = head[0] === food[0] && head[1] === food[1];
+      const body = eats ? snake : snake.slice(0, -1); // the tail moves away unless the snake grows
+      if (head[0] < 0 || head[1] < 0 || head[0] >= N || head[1] >= N) return stop(true); // a wall ends the game
+      if (body.some(([x, y]) => x === head[0] && y === head[1])) return stop(true);
       snake.unshift(head);
-      if (head[0] === food[0] && head[1] === food[1]) {
+      if (eats) {
         scoreEl.textContent = ++score;
         if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("snake-best", best); } catch (e) {} }
         place();
+        speed(); // a little faster with each bite
       } else snake.pop();
       draw();
     }
-    function start() { if (timer) return; reset(); timer = setInterval(step, 110); draw(); }
+    const delay = () => Math.max(60, 130 - score * 4); // ms per move: 130 at start, 60 at most
+    function speed() { clearInterval(timer); timer = setInterval(step, delay()); }
+    function start() { if (timer) return; reset(); timer = setInterval(step, delay()); draw(); }
     function stop(over) { clearInterval(timer); timer = null; draw(over); }
     function turn(d) { if (d[0] !== -dir[0] || d[1] !== -dir[1]) next = d; }
 
