@@ -10,6 +10,12 @@ packer {
   }
 }
 
+variable "region" {
+  type        = string
+  default     = "eu-north-1"
+  description = "AWS Region to build in: your account's Region (make passes AWS_REGION)."
+}
+
 locals {
   # Tags on everything Packer creates. project matches the Terraform default_tags and the IAM policy
   # (which only lets this key act on resources tagged project=infra101).
@@ -20,7 +26,7 @@ locals {
 }
 
 source "amazon-ebs" "web" {
-  region        = "eu-north-1"
+  region        = var.region
   instance_type = "t3.micro" # the temporary builder machine (Free Tier size)
   ssh_username  = "ec2-user"
   ami_name      = "tf-ansible-web-{{timestamp}}"

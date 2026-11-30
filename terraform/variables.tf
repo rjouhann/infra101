@@ -1,7 +1,13 @@
 variable "region" {
-  description = "The project's selected Region. Every Regional resource must live here."
+  description = "The project's selected Region. Every Regional resource must live here. make passes AWS_REGION."
   type        = string
   default     = "eu-north-1"
+}
+
+variable "dns_enabled" {
+  description = "Create the Cloudflare DNS record. make sets it to false when CLOUDFLARE_API_TOKEN is empty: the lab then uses the instance's IP."
+  type        = bool
+  default     = true
 }
 
 variable "domain" {
@@ -93,7 +99,7 @@ locals {
     }
   }
 
-  # Per-tool sizing. t3.micro is the Free Tier type in eu-north-1; k3s (helm, argocd) needs more memory.
+  # Per-tool sizing. t3.micro is the Free Tier type in most Regions; k3s (helm, argocd) needs more memory.
   tools = {
     ansible = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
     puppet  = { instance_type = "t3.micro", volume_size = 8, kubernetes = false }
@@ -110,5 +116,5 @@ locals {
   settings   = merge(local.known ? local.environments[local.env] : local.environments.staging, local.tool_cfg) # plan is refused below anyway
   deployment = var.deployment != "" ? var.deployment : local.env
   name       = "tf-ansible-${local.deployment}"
-  fqdn       = "${local.deployment}.demo.${var.domain}"
+  fqdn       = var.dns_enabled ? "${local.deployment}.demo.${var.domain}" : "" # empty = no DNS name
 }

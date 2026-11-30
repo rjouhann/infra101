@@ -3,7 +3,7 @@
 > **Start here: [learn/00-start-here.md](learn/00-start-here.md)**, a guided path of walkthroughs you run yourself.
 
 A personal lab for learning infrastructure. It deploys one small web page on an AWS EC2 instance (Amazon Linux 2023,
-eu-north-1) and then operates it. Terraform creates the instance and keeps its state in S3. The tool you pick
+in your AWS Region, eu-north-1 by default) and then operates it. Terraform creates the instance and keeps its state in S3. The tool you pick
 configures it.
 
 ## Day 0, Day 1, Day 2
@@ -29,7 +29,7 @@ brew install opentofu                                  # optional: BIN=tofu
 brew install orbstack                                  # optional: local Vault (OrbStack replaces Docker Desktop)
 ```
 
-You also need an AWS profile and a Cloudflare API token (see [Settings](#settings)). `make state-bucket` creates the
+You also need an AWS profile (see [Settings](#settings)); a Cloudflare API token is optional. `make state-bucket` creates the
 S3 state bucket. Puppet, Chef, Helm and Argo CD run on the instance, so nothing else is installed locally.
 
 ```bash
@@ -37,7 +37,7 @@ cp local.mk.example local.mk     # then fill it in
 make state-bucket                # once: creates infra101-tfstate-<account id>, put its name in local.mk
 make init                        # once: S3 backend, staging and prod workspaces
 make deploy ENV=staging          # Terraform apply, then Ansible
-make url ENV=staging             # prints http://staging.demo.rjouhann.net
+make url ENV=staging             # prints http://staging.demo.rjouhann.net (the instance IP without Cloudflare)
 make down ENV=staging            # destroy it when you are done
 ```
 
@@ -121,22 +121,27 @@ rest.
   current public IP only (`/32`, from `checkip.amazonaws.com` at each plan). Nothing else gets in.
 - Override with `-var 'allowed_cidrs=["1.2.3.4/32"]'`. If your IP changes, run `make up`: only the security group
   changes.
-- Terraform creates `<env>.demo.rjouhann.net` in Cloudflare: an A record per instance, DNS only, TTL 60. It is not
+- With a Cloudflare token, Terraform creates `<env>.demo.rjouhann.net`: an A record per instance, DNS only, TTL 60. It is not
   proxied: Cloudflare's proxy would connect from IPs the security group refuses.
 
 ## Settings
 
-Settings live in `local.mk` (git-ignored, copy `local.mk.example`): the AWS profile, the state bucket and the
-Cloudflare token. The Makefile exports `AWS_PROFILE` and `CLOUDFLARE_API_TOKEN` to the tools.
+Settings live in `local.mk` (git-ignored, copy `local.mk.example`): the AWS profile, the AWS Region, the state bucket and the
+optional Cloudflare token. The Makefile exports `AWS_PROFILE`, `AWS_REGION` and `CLOUDFLARE_API_TOKEN` to the tools.
 
-- AWS: the profile needs EC2 in eu-north-1 (instances, security groups, key pairs, default VPC) and read and write
+- AWS: the profile needs EC2 in your Region (default eu-north-1, set `AWS_REGION` in `local.mk`; instances, security groups, key pairs, default VPC) and read and write
   on the state bucket. Resources are tagged `project=infra101`.
-- Cloudflare: the token needs Zone:Read and DNS:Edit on the zone.
+- A new AWS account is a good fit for this lab. AWS's [new sign-up](https://aws.amazon.com/free/) lets you sign in with
+  Google, GitHub, Apple or Amazon, and most new customers do not need a credit card (AWS may still ask to verify). The
+  [Free plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) gives $100 in credits at
+  sign-up plus up to $100 more for trying services, valid for 6 months or until the credits run out. The Region is set
+  from your address and cannot be changed, so set `AWS_REGION` in `local.mk` to it (AWS Settings, project overview).
+- Cloudflare (optional): the token needs Zone:Read and DNS:Edit on the zone. Leave `CLOUDFLARE_API_TOKEN` empty to skip DNS: Terraform creates no record, and `make url` and the tools use the instance's public IP.
 - With `SECRETS=vault` the token comes from the local dev Vault (see [vault](vault/README.md)).
 
 ## State
 
-State is remote, in an S3 bucket you create once with `make state-bucket` (eu-north-1, versioned, private), with S3 lockfile locking
+State is remote, in an S3 bucket you create once with `make state-bucket` (in your Region, versioned, private), with S3 lockfile locking
 (Terraform 1.10 or newer). `make init` passes the bucket name from `local.mk`. Keys:
 
 - Terraform: `env/<env>/terraform.tfstate`

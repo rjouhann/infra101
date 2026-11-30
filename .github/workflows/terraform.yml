@@ -8,7 +8,7 @@
 # Only Terraform runs here. Ansible / Puppet / Chef configuration is NOT run in CI: it needs SSH to the
 # instance, and the security group only lets your own IP in.
 #
-# One-time setup (docs/ci.md): repo variables AWS_ROLE_ARN and TF_STATE_BUCKET, repo secret CLOUDFLARE_API_TOKEN.
+# One-time setup (docs/ci.md): repo variables AWS_ROLE_ARN and TF_STATE_BUCKET, optional repo secret CLOUDFLARE_API_TOKEN (without it, no DNS record).
 name: terraform
 
 on:
@@ -39,13 +39,15 @@ permissions:
   pull-requests: write
 
 env:
-  AWS_REGION: eu-north-1
+  AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }} # repo variable AWS_REGION, default eu-north-1
+  TF_VAR_region: ${{ vars.AWS_REGION || 'eu-north-1' }}
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   CONFTEST_VERSION: "0.56.0"
   # The Terraform variables of terraform/variables.tf that CI sets:
   TF_VAR_write_local_files: "false" # no key file or Ansible inventory written on the runner
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # optional
+  TF_VAR_dns_enabled: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }} # no token = no DNS record
 
 jobs:
   # ---------------------------------------------------------------- pull request: plan + policy + comment
@@ -67,7 +69,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-north-1
+          aws-region: ${{ vars.AWS_REGION || 'eu-north-1' }}
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -79,7 +81,7 @@ jobs:
 
       - name: Init
         run: |
-          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION || 'eu-north-1' }}"
           # The workspace is the environment. Create it the first time (make init does the same locally).
           terraform workspace select -or-create "${{ matrix.env }}"
 
@@ -162,7 +164,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-north-1
+          aws-region: ${{ vars.AWS_REGION || 'eu-north-1' }}
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -171,7 +173,7 @@ jobs:
 
       - name: Init
         run: |
-          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION || 'eu-north-1' }}"
           terraform workspace select -or-create "${{ inputs.env }}"
 
       - name: Plan

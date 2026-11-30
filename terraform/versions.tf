@@ -15,6 +15,7 @@ terraform {
   # The bucket belongs to this project alone (make state-bucket), so keys stay short.
   # Each workspace gets its own object: env/<workspace>/terraform.tfstate (OpenTofu: tofu-env/<workspace>/...).
   # A CI runner that stays in the default workspace can pick one key per deployment:
+  # The bucket's Region is passed the same way (-backend-config="region=$(AWS_REGION)"); the value below is only the default.
   #   terraform init -backend-config="bucket=..." -backend-config="key=deployments/<deployment>.tfstate"
   backend "s3" {
     key                  = "terraform.tfstate"

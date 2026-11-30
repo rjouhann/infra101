@@ -17,11 +17,13 @@ permissions:
   issues: write
 
 env:
-  AWS_REGION: eu-north-1
+  AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }} # repo variable AWS_REGION, default eu-north-1
+  TF_VAR_region: ${{ vars.AWS_REGION || 'eu-north-1' }}
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   TF_VAR_write_local_files: "false"
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # optional
+  TF_VAR_dns_enabled: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }} # no token = no DNS record
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -41,7 +43,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-north-1
+          aws-region: ${{ vars.AWS_REGION || 'eu-north-1' }}
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -50,7 +52,7 @@ jobs:
 
       - name: Init
         run: |
-          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${{ vars.AWS_REGION || 'eu-north-1' }}"
           terraform workspace select -or-create "${{ matrix.env }}"
 
       # An environment with no resources has nothing to drift from: its plan would just say "create everything".

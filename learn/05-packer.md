@@ -14,7 +14,7 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    ```bash
    make image
    ```
-   **You should see:** about 4 minutes of `==> amazon-ebs.web: ...`, then `Build 'amazon-ebs.web' finished after 4 minutes 2 seconds.` and `eu-north-1: ami-...`.
+   **You should see:** about 4 minutes of `==> amazon-ebs.web: ...`, then `Build 'amazon-ebs.web' finished after 4 minutes 2 seconds.` and `<your Region>: ami-...`.
 2. **Deploy from it (Day 0).** Terraform picks the newest AMI tagged `role=web-image`.
    ```bash
    make deploy ENV=staging TOOL=packer
@@ -22,7 +22,7 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    **You should see:** `Apply complete!`, then `nothing to configure: the image is baked`.
 3. **Check the page.** nginx was there at first boot. Only `config.json` is written then, by `user_data`, because it differs per instance.
    ```bash
-   curl http://staging.demo.rjouhann.net/config.json
+   curl http://<staging IP or name>/config.json
    ```
    **You should see:** `"tool": "packer"` and `"env": "staging"`.
 4. **Day 2 with Ansible on top.** Terraform writes the inventory for every tool, so Ansible can reach this server.

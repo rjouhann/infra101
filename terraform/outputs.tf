@@ -17,7 +17,8 @@ output "public_ips" {
 }
 
 output "url" {
-  value = "http://${cloudflare_dns_record.web[0].name}"
+  description = "The DNS name, or the public IP when DNS is off (no Cloudflare token)."
+  value       = var.dns_enabled ? "http://${local.fqdn}" : "http://${aws_instance.web[0].public_ip}"
 }
 
 output "url_by_ip" {

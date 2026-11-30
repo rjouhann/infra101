@@ -31,7 +31,7 @@ When the drift is gone, the issue is closed. Locally: `make drift ENV=prod`.
 1. With an admin AWS session, create the GitHub OIDC provider (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) and a role that trusts only `repo:<owner>/<repo>:*`, with the lab's EC2 and state-bucket permissions. Keep the script that does it outside this repo. Note the role ARN.
 2. `gh variable set AWS_ROLE_ARN --body '<the ARN>'`
 3. `gh variable set TF_STATE_BUCKET --body '<your state bucket>'`
-4. `gh secret set CLOUDFLARE_API_TOKEN`
+4. `gh secret set CLOUDFLARE_API_TOKEN` (optional: without it CI creates no DNS record)
 5. Settings > Environments > New environment `production` > Required reviewers: add yourself.
 6. Push the repository. Nothing runs on GitHub until then.
 

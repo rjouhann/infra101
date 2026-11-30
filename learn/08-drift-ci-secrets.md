@@ -21,7 +21,7 @@
    make drift ENV=staging
    ```
    **You should see:** `No drift (staging)`.
-3. **Change something by hand.** In the AWS console, region eu-north-1, open EC2 > Instances, select `tf-ansible-staging`, then Actions > Instance settings > Manage tags. Add a tag `owner` with value `me`.
+3. **Change something by hand.** In the AWS console, your Region (eu-north-1 by default), open EC2 > Instances, select `tf-ansible-staging`, then Actions > Instance settings > Manage tags. Add a tag `owner` with value `me`.
 4. **Check again.**
    ```bash
    make drift ENV=staging
@@ -60,7 +60,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
    ```bash
    gh variable set AWS_ROLE_ARN --body '<the role ARN>'
    gh variable set TF_STATE_BUCKET --body '<your state bucket>'
-   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set CLOUDFLARE_API_TOKEN   # optional: skip it if you do not use Cloudflare
    ```
    Then create the GitHub environment `production` with yourself as required reviewer (Settings > Environments).
 5. **Open a pull request.** Change the `accent` of `staging` in `terraform/variables.tf`, then:
@@ -82,7 +82,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
    ```bash
    make vault-up
    ```
-   **You should see:** a container `lab-vault` starting, then `Seeded secret/lab/cloudflare and secret/lab/page`.
+   **You should see:** a container `lab-vault` starting, then `Seeded secret/lab/cloudflare` and `Seeded secret/lab/page` (the first only if you have a token).
 2. **Read a secret back.** The page message is not sensitive.
    ```bash
    docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=dev-only-token lab-vault \

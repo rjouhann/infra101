@@ -29,14 +29,14 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    brew install orbstack                # step 08 (OrbStack replaces Docker Desktop; then start it)
    ```
 3. **Get three things ready.**
-   - An AWS profile that can use EC2 in eu-north-1.
+   - An AWS profile that can use EC2 in your Region (default eu-north-1, set `AWS_REGION` in `local.mk`). A new AWS account works well: you can sign in with Google, GitHub, Apple or Amazon, most new customers need no credit card, and the Free plan gives $100 in credits at sign-up plus up to $100 more for trying services (6 months or until they run out). See [aws.amazon.com/free](https://aws.amazon.com/free/) and the [Free plan docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html). Its Region comes from your address and cannot be changed: it is shown in AWS Settings, project overview.
    - An S3 bucket for Terraform's state: you create it in step 5 (`make state-bucket`).
-   - A Cloudflare token with Zone:Read and DNS:Edit on the zone. Terraform uses it to create the DNS name.
+   - (Optional) A Cloudflare token with Zone:Read and DNS:Edit on the zone. Terraform uses it to create the DNS name. Without it, leave `CLOUDFLARE_API_TOKEN` empty: there is no DNS name and every `http://staging.demo.rjouhann.net` below is the instance's IP instead (`make url` prints it).
 4. **Write your settings.** `local.mk` is git-ignored. `local.mk.example` explains each line.
    ```bash
    cp local.mk.example local.mk
    ```
-   Set `AWS_PROFILE` and `CLOUDFLARE_API_TOKEN`. `TF_STATE_BUCKET` comes next.
+   Set `AWS_PROFILE`, `AWS_REGION` (if yours is not eu-north-1) and, if you use DNS, `CLOUDFLARE_API_TOKEN`. `TF_STATE_BUCKET` comes next.
 5. **Create the state bucket (once).** It is private, versioned, and named `infra101-tfstate-<account id>`. Running it again is safe.
    ```bash
    make state-bucket
@@ -48,7 +48,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    ```
    **You should see:** `Terraform has been successfully initialized!`, then the workspaces `staging` and `prod` created. If one exists already, that is fine.
 
-DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/variables.tf`). For another domain, add
+With Cloudflare, DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/variables.tf`). For another domain, add
 `export TF_VAR_domain = example.com` to `local.mk`.
 
 ## The path
@@ -81,14 +81,14 @@ Day 0 steps only plan or create empty infrastructure. Start with 01a.
 - Check that nothing is left:
   ```bash
   export AWS_PROFILE=<your profile>
-  aws ec2 describe-instances --region eu-north-1 \
+  aws ec2 describe-instances --region <your Region> \
     --filters Name=tag:project,Values=infra101 Name=instance-state-name,Values=pending,running,stopping,stopped \
     --query 'Reservations[].Instances[].[InstanceId,InstanceType,State.Name]' --output table
   ```
   **You should see:** an empty table or no output. Any row is a machine still running: destroy it.
 - Check for leftover images:
   ```bash
-  aws ec2 describe-images --region eu-north-1 --owners self --filters Name=tag:role,Values=web-image \
+  aws ec2 describe-images --region <your Region> --owners self --filters Name=tag:role,Values=web-image \
     --query 'Images[].ImageId' --output text
   ```
 

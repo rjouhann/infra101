@@ -1,5 +1,5 @@
 # make <target> ENV=staging|prod
-# Settings (AWS profile, state bucket, Cloudflare token) come from local.mk: copy local.mk.example.
+# Settings (AWS profile, Region, state bucket, optional Cloudflare token) come from local.mk: copy local.mk.example.
 ENV ?= staging
 # TOOL: ansible | puppet | chef | helm | argocd | packer (one tool per instance)
 TOOL ?= ansible
@@ -7,8 +7,11 @@ TOOL ?= ansible
 BIN ?= terraform
 # SECRETS: local (token from local.mk) | vault (token read from the dev Vault, see vault/README.md)
 SECRETS ?= local
+# AWS_REGION: the Region of your AWS account (default eu-north-1). Set it in local.mk if yours differs.
+AWS_REGION ?= eu-north-1
 -include local.mk
-export AWS_PROFILE
+export AWS_PROFILE AWS_REGION
+export TF_VAR_region = $(AWS_REGION)
 export CLOUDFLARE_API_TOKEN
 
 # With SECRETS=vault the token comes from Vault. "override" makes it win over the value local.mk just set.
@@ -19,6 +22,9 @@ export VAULT_ADDR VAULT_TOKEN
 override CLOUDFLARE_API_TOKEN := $(shell docker exec -e VAULT_ADDR=$(VAULT_ADDR) -e VAULT_TOKEN=$(VAULT_TOKEN) lab-vault vault kv get -field=api_token secret/lab/cloudflare 2>/dev/null)
 export TF_VAR_use_vault = true
 endif
+# Cloudflare is optional: with no token there is no DNS record and the lab is reached by the instance's IP.
+# Evaluated here, after local.mk and the Vault override above.
+export TF_VAR_dns_enabled = $(if $(CLOUDFLARE_API_TOKEN),true,false)
 export TF_VAR_config_tool = $(TOOL)
 # COUNT: how many servers (TOOL=ansible only). make down does not need it: destroy removes everything in the state.
 COUNT ?= 1
@@ -37,12 +43,12 @@ endif
 
 .PHONY: state-bucket init plan up state configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
 # One-time: create this project's own state bucket (versioned, private, tagged). Safe to run again.
-# Default encryption (SSE-S3) is already on for every new bucket. Region eu-north-1.
+# Default encryption (SSE-S3) is already on for every new bucket. In $(AWS_REGION).
 state-bucket:
 	@acct=$$(aws sts get-caller-identity --query Account --output text) || exit 1; \
 	b=infra101-tfstate-$$acct; \
 	if aws s3api head-bucket --bucket $$b 2>/dev/null; then echo "Bucket $$b already exists."; \
-	else aws s3api create-bucket --bucket $$b --region eu-north-1 --create-bucket-configuration LocationConstraint=eu-north-1 >/dev/null && echo "Created bucket $$b."; fi; \
+	else aws s3api create-bucket --bucket $$b --region $(AWS_REGION) $(if $(filter us-east-1,$(AWS_REGION)),,--create-bucket-configuration LocationConstraint=$(AWS_REGION)) >/dev/null && echo "Created bucket $$b."; fi; \
 	aws s3api put-bucket-versioning --bucket $$b --versioning-configuration Status=Enabled; \
 	aws s3api put-public-access-block --bucket $$b --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true; \
 	aws s3api put-bucket-tagging --bucket $$b --tagging 'TagSet=[{Key=project,Value=infra101}]'; \
@@ -51,7 +57,7 @@ state-bucket:
 # real teams use -migrate-state instead, so the existing state moves with them.
 init:
 	@test -n "$(TF_STATE_BUCKET)" || { echo "Set TF_STATE_BUCKET in local.mk (see local.mk.example)"; exit 1; }
-	($(RUN) init -upgrade -reconfigure -backend-config="bucket=$(TF_STATE_BUCKET)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
+	($(RUN) init -upgrade -reconfigure -backend-config="bucket=$(TF_STATE_BUCKET)" -backend-config="region=$(AWS_REGION)" $(PREFIX_ARG)) && ($(RUN) workspace new staging || true) && ($(RUN) workspace new prod || true)
 plan:       ; $(TF) plan
 up:
 	@echo "Tool: $(TOOL) (changing the tool of an existing $(ENV) replaces its instance)"
@@ -97,16 +103,16 @@ vault-down: ; docker compose -f vault/compose.yml down
 
 # Packer: bake the AMI used by TOOL=packer (see packer/README.md).
 image:
-	cd packer && packer init web.pkr.hcl && packer build web.pkr.hcl
+	cd packer && packer init web.pkr.hcl && packer build -var region=$(AWS_REGION) web.pkr.hcl
 # Remove every AMI we baked (tag role=web-image, owned by this account) and its snapshots.
 # Asks first; YES=1 skips the question. Running instances are not affected.
 image-clean:
-	@ids=$$(aws ec2 describe-images --region eu-north-1 --owners self --filters Name=tag:role,Values=web-image --query 'Images[].ImageId' --output text); \
+	@ids=$$(aws ec2 describe-images --region $(AWS_REGION) --owners self --filters Name=tag:role,Values=web-image --query 'Images[].ImageId' --output text); \
 	if [ -z "$$ids" ]; then echo "No baked images."; exit 0; fi; \
 	echo "Will deregister: $$ids (and delete their snapshots)"; \
 	if [ "$(YES)" != "1" ]; then read -p "Continue? [y/N] " a; [ "$$a" = "y" ] || { echo Aborted; exit 1; }; fi; \
 	for id in $$ids; do \
-	  snaps=$$(aws ec2 describe-images --region eu-north-1 --image-ids $$id --query 'Images[].BlockDeviceMappings[].Ebs.SnapshotId' --output text); \
-	  aws ec2 deregister-image --region eu-north-1 --image-id $$id && echo "Deregistered $$id"; \
-	  for s in $$snaps; do aws ec2 delete-snapshot --region eu-north-1 --snapshot-id $$s && echo "Deleted $$s"; done; \
+	  snaps=$$(aws ec2 describe-images --region $(AWS_REGION) --image-ids $$id --query 'Images[].BlockDeviceMappings[].Ebs.SnapshotId' --output text); \
+	  aws ec2 deregister-image --region $(AWS_REGION) --image-id $$id && echo "Deregistered $$id"; \
+	  for s in $$snaps; do aws ec2 delete-snapshot --region $(AWS_REGION) --snapshot-id $$s && echo "Deleted $$s"; done; \
 	done

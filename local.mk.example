@@ -3,9 +3,14 @@
 # AWS profile with the permissions described in the README.
 AWS_PROFILE = my-aws-profile
 
-# S3 bucket for the Terraform state, in eu-north-1. Create it with: make state-bucket
+# The AWS Region of your account (default eu-north-1). A new AWS account gets its Region from your address and
+# cannot change it: see AWS Settings, project overview. Uncomment and set it if yours is not eu-north-1.
+# AWS_REGION := eu-north-1
+
+# S3 bucket for the Terraform state, in your Region. Create it with: make state-bucket
 TF_STATE_BUCKET = infra101-tfstate-<account id>
 
+# Optional. Leave empty to skip DNS: the lab is then reached by the instance's IP (make url prints it).
 # Cloudflare API token with Zone:Read and DNS:Edit on the zone. Any command that prints it works, e.g.:
 #   CLOUDFLARE_API_TOKEN := $(shell security find-generic-password -s cloudflare-api-token -w)
 CLOUDFLARE_API_TOKEN =

@@ -109,7 +109,7 @@
       const set = (id, v) => { if (v) document.getElementById(id).textContent = v; };
       if (c.accent) { accent = c.accent; document.documentElement.style.setProperty("--accent", c.accent); }
       if (c.env) document.title = "Hello, World! \u00b7 " + c.env;
-      set("f-fqdn", c.fqdn); set("f-id", c.instance_id); set("f-type", c.instance_type);
+      set("f-fqdn", c.fqdn || "(no DNS name, use the IP)"); set("f-id", c.instance_id); set("f-type", c.instance_type);
       set("f-region", c.region); set("f-tool", c.tool);
       if (c.tool) document.getElementById("tagline").textContent = "Provisioned with Terraform, configured with " + c.tool + ".";
       if (c.deployed_at) document.getElementById("f-when").textContent = "Deployed " + c.deployed_at;
