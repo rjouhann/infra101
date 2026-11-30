@@ -92,27 +92,27 @@ Run these while OpenTofu's staging is up (after step 4), before you clean up.
 
 | | Terraform | OpenTofu |
 |---|---|---|
-| Licence | Business Source License 1.1 since August 2023 | MPL 2.0, open source |
-| Owner | HashiCorp, now part of IBM (deal closed February 2025) | A Linux Foundation project, with a public RFC process |
-| Registry | registry.terraform.io | The OpenTofu Registry |
-| Commercial platform | HCP Terraform | None of its own: use a third-party platform |
+| Licence | [Business Source License 1.1](https://www.hashicorp.com/en/bsl) since August 2023 ([FAQ](https://www.hashicorp.com/license-faq)) | [MPL 2.0](https://github.com/opentofu/opentofu/blob/main/LICENSE), open source |
+| Owner | HashiCorp, now part of IBM ([deal closed 27 February 2025](https://newsroom.ibm.com/2025-02-27-ibm-completes-acquisition-of-hashicorp,-creates-comprehensive,-end-to-end-hybrid-cloud-platform)) | A [Linux Foundation project](https://www.linuxfoundation.org/press/announcing-opentofu) since September 2023, with a public [RFC process](https://github.com/opentofu/opentofu/tree/main/rfc) |
+| Registry | [registry.terraform.io](https://registry.terraform.io/) | [The OpenTofu Registry](https://search.opentofu.org/) |
+| Commercial platform | [HCP Terraform](https://developer.hashicorp.com/terraform/cloud-docs) | None of its own: use a third-party platform |
 
-Features OpenTofu added that Terraform's open CLI did not have at the time of writing:
+Features OpenTofu added that Terraform (up to 1.17) does not have:
 
 | Feature | OpenTofu since |
 |---|---|
-| Client-side state encryption | 1.7 |
-| Early evaluation (variables and locals in backend and module sources) | 1.8 |
-| Provider `for_each` | 1.9 |
-| `-exclude` flag | 1.9 |
+| [Client-side state encryption](https://opentofu.org/docs/language/state/encryption/) | [1.7](https://opentofu.org/docs/v1.7/intro/whats-new/) |
+| [Variables and locals in the backend block](https://opentofu.org/docs/language/settings/backends/configuration/#variables-and-locals) (early evaluation) | [1.8](https://opentofu.org/docs/v1.8/intro/whats-new/) |
+| [Provider `for_each`](https://opentofu.org/docs/language/providers/configuration/#for_each-multiple-instances-of-a-provider-configuration) | [1.9](https://opentofu.org/docs/v1.9/intro/whats-new/) |
+| [`-exclude` flag](https://opentofu.org/docs/cli/commands/plan/#planning-options) (Terraform has only [`-target`](https://developer.hashicorp.com/terraform/cli/commands/plan#resource-targeting)) | [1.9](https://opentofu.org/docs/v1.9/intro/whats-new/) |
 
-Check Terraform's release notes before you rely on a gap: Terraform adds features too (both now support ephemeral resources, for example).
+Gaps close in both directions. OpenTofu 1.8 allowed variables in [module sources](https://opentofu.org/docs/language/modules/sources/#support-for-variable-and-local-evaluation); Terraform added the same in 1.15. Terraform shipped [ephemeral resources](https://developer.hashicorp.com/terraform/language/block/ephemeral) first (1.10); OpenTofu [followed](https://opentofu.org/docs/language/ephemerality/) in 1.11. Check both release notes ([OpenTofu](https://opentofu.org/docs/v1.12/intro/whats-new/), [Terraform](https://github.com/hashicorp/terraform/blob/main/CHANGELOG.md)) before you rely on a gap.
 
 - **Same code:** both read `.tf` files with the same providers. Each project adds features, so newer syntax can work in only one.
-- **State:** OpenTofu reads state written by Terraform up to 1.5.x. Later Terraform versions are not covered by that promise. Migrate by backing up state, running `tofu init` and checking that `plan` shows no changes.
+- **State:** the [migration guide](https://opentofu.org/docs/intro/migration/) says to back up the state, run `tofu init`, then check that `plan` shows no changes. Older guides were per Terraform version, up to Terraform 1.9.x; the newer your Terraform, the more you should test first.
 - **For a buyer:** the choice is licence, vendor risk and features. The BSL limits some commercial use, such as competing products. OpenTofu stays open source under neutral governance. Terraform comes with HashiCorp's commercial products and support.
 
-Sources: opentofu.org docs (what's new, FAQ, migration), the OpenTofu repository licence file, HashiCorp's BSL FAQ and IBM's announcement.
+Links checked on 30 November 2026 (Terraform 1.17, OpenTofu 1.13).
 
 ## What just happened
 - You ran the same code with a different program and got the same plan and the same infrastructure.

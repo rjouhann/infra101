@@ -4,7 +4,7 @@
 > **Time:** about 10 minutes · **Cost:** free, plan only · **Creates in AWS:** nothing
 
 ## Before you start
-- `brew install conftest opa` and `make init` done ([00 Start here](00-start-here.md)).
+- `brew install conftest opa` and `make init` done ([00 Start here](00-start-here.md)). Coming from 01b? Run `make init` (Terraform) to switch the folder back.
 - Reference: [policy/README.md](../policy/README.md).
 
 ## Steps

@@ -6,7 +6,7 @@ Day 1: configure. You need a server from 01a (`make deploy` below creates it and
 > **Time:** about 15 minutes · **Cost:** about 1 cent per hour (t3.micro) · **Creates in AWS:** 1 EC2 instance, a security group, a key pair, a DNS record in Cloudflare
 
 ## Before you start
-- The one-time setup in [00 Start here](00-start-here.md), including `make init`.
+- The one-time setup in [00 Start here](00-start-here.md), including `make init`. Coming from 01b? Run `make init` (Terraform) to switch back.
 - Reference: [ansible/README.md](../ansible/README.md).
 
 ## Steps
