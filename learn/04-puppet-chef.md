@@ -26,6 +26,7 @@ Day 1: configure. You need a server from 01a (`make deploy` creates it for you).
      puppet apply --modulepath=/opt/puppet-lab/modules /opt/puppet-lab/manifests/site.pp'   # facts.env holds FACTER_lab_* from the LAB_* values
    ```
    </details>
+
    **You should see:** `puppet: waiting for SSH on <ip>`, an agent install, then a Puppet summary listing the changes. `make url ENV=staging TOOL=puppet` shows the page, footer `puppet`.
 2. **Read the code.**
    ```bash
@@ -49,6 +50,7 @@ Day 1: configure. You need a server from 01a (`make deploy` creates it for you).
      && sudo systemctl enable --now puppet-apply.timer'   # runs the same puppet apply every 2 minutes
    ```
    </details>
+
    **You should see:** `puppet-agent: timer installed on <ip>`.
 5. **Watch the log.**
    ```bash
@@ -83,6 +85,7 @@ Then `exit`.
    ssh $SSH_USER@$HOST_IP 'cd /tmp/chef-lab && sudo cinc-client --local-mode --config client.rb -j node.json'   # client.rb and node.json are written from the LAB_* values
    ```
    </details>
+
    **You should see:** the Cinc client installing, then about `6/6 resources updated` (the nginx reload counts as one extra).
 7. **Read the recipe.** Plain Ruby, run in the order written.
    ```bash

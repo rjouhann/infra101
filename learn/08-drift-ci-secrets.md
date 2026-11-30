@@ -30,6 +30,7 @@
    terraform plan -detailed-exitcode -input=false -lock-timeout=5m > /dev/null; echo $?   # 0 no drift, 2 drift, 1 error
    ```
    </details>
+
    **You should see:** `No drift (staging)`.
 3. **Change something by hand.** In the AWS console, your Region (eu-north-1 by default), open EC2 > Instances, select `tf-ansible-staging`, then Actions > Instance settings > Manage tags. Add a tag `owner` with value `me`.
 4. **Check again.**
@@ -100,6 +101,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
    ./vault/seed.sh   # vault kv put secret/lab/cloudflare api_token=... (if you have a token) and secret/lab/page message=...
    ```
    </details>
+
    **You should see:** a container `lab-vault` starting, then `Seeded secret/lab/cloudflare` and `Seeded secret/lab/page` (the first only if you have a token).
 2. **Read a secret back.** The page message is not sensitive.
    ```bash
@@ -119,6 +121,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
    # then the exports and terraform plan from 01a, with TF_WORKSPACE=prod
    ```
    </details>
+
    **You should see:** a normal plan, with `vault_message = "Hello from Vault"` among the outputs. `make plan ENV=prod` without `SECRETS=vault` gives the same plan without that line.
 
 **Break it on purpose.** Run `make vault-down`, then `make plan ENV=prod SECRETS=vault`. **You should see:** an error, because there is no token to read. Dev mode keeps everything in memory, so stopping Vault forgets every secret. Run `make vault-up` to restore it.

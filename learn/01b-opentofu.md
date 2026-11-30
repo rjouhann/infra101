@@ -29,6 +29,7 @@
    # tofu.sh swaps in .terraform.lock.tofu.hcl, runs `tofu` in terraform/, then swaps the Terraform lock file back
    ```
    </details>
+
    **You should see:** `OpenTofu has been successfully initialized!`
 3. **Plan.**
    ```bash
@@ -43,6 +44,7 @@
    ./opentofu/tofu.sh plan   # same as terraform plan; `apply`, `output -raw url` and `destroy` work the same way
    ```
    </details>
+
    **You should see:** `Plan: 9 to add, 0 to change, 0 to destroy.` The same plan as Terraform.
 4. **Apply.** Type `yes` when asked.
    ```bash

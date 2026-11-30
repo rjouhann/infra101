@@ -27,6 +27,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
      --set-string config.env=$LAB_ENV --set-string config.fqdn="$LAB_FQDN" --wait --timeout 5m   # plus config.instanceId, instanceType, region, deployedAt
    ```
    </details>
+
    **You should see:** `STATUS: deployed` and `Release hello installed (1 replica(s), configured by helm).`
 2. **Look at what runs.**
    ```bash
@@ -65,6 +66,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    kubectl -n argocd get applications   # wait for Synced/Healthy
    ```
    </details>
+
    `ARGOCD_REPO=local` copies a snapshot of this folder to a tiny Git server in the cluster, so nothing is pushed to GitHub. Use it on every configure command.
    **You should see:** a table with `hello`, `Synced`, `Healthy`, then `Open http://<ip> (staging, argocd, repo: local)`.
 6. **Change the state in "Git".** Set `replicas: 2`, then:

@@ -52,6 +52,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    aws s3api put-bucket-tagging --bucket $b --tagging 'TagSet=[{Key=project,Value=infra101}]'
    ```
    </details>
+
    **You should see:** `Created bucket infra101-tfstate-...` and `Set TF_STATE_BUCKET=infra101-tfstate-... in local.mk`. Put that name in `local.mk`.
 6. **Initialize.** It connects Terraform to your bucket and creates the two workspaces.
    ```bash
@@ -66,6 +67,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    terraform workspace new staging; terraform workspace new prod   # "already exists" is fine
    ```
    </details>
+
    **You should see:** `Terraform has been successfully initialized!`, then the workspaces `staging` and `prod` created. If one exists already, that is fine.
 
 With Cloudflare, DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/variables.tf`). For another domain, add

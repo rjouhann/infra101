@@ -32,6 +32,7 @@
    conftest test --policy ../policy ../policy/.out/plan.json                # deny rules fail the run, warn rules only print
    ```
    </details>
+
    **You should see:** a conftest summary like `... passed, 0 warnings, 0 failures`.
 4. **Break a rule.** In `terraform/variables.tf`, in `local.tools`, change the `ansible` instance type from `"t3.micro"` to `"t3.large"`. Save.
 5. **Check again.**

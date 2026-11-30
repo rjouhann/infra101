@@ -22,6 +22,7 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    packer build -var region=$AWS_REGION web.pkr.hcl   # builds the AMI in your Region
    ```
    </details>
+
    **You should see:** about 4 minutes of `==> amazon-ebs.web: ...`, then `Build 'amazon-ebs.web' finished after 4 minutes 2 seconds.` and `<your Region>: ami-...`.
 2. **Deploy from it (Day 0).** Terraform picks the newest AMI tagged `role=web-image`.
    ```bash
@@ -34,6 +35,7 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    # then terraform apply as in 01a; nothing to configure, the image is baked
    ```
    </details>
+
    **You should see:** `Apply complete!`, then `nothing to configure: the image is baked`.
 3. **Check the page.** nginx was there at first boot. Only `config.json` is written then, by `user_data`, because it differs per instance.
    ```bash
@@ -51,6 +53,7 @@ Day 1: configure, but moved into the image: the work is done before Day 0 create
    ansible-playbook -i inventory/staging.ini patch.yml   # dnf updates on every server of staging
    ```
    </details>
+
    **You should see:** `already up to date (security only), reboot not needed, page answers (HTTP 200)` and `failed=0`.
 5. **Run the full playbook.** It shows what the image already did.
    ```bash
@@ -98,6 +101,7 @@ aws ec2 deregister-image --region $AWS_REGION --image-id <ami>
 aws ec2 delete-snapshot --region $AWS_REGION --snapshot-id <snap>
 ```
 </details>
+
 **You should see:** `Destroy complete! Resources: 9 destroyed.`, then `Deregistered ami-...` and `Deleted snap-...`. Without `YES=1` it asks first.
 
 ## Check yourself
