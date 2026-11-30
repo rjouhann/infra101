@@ -5,7 +5,7 @@ module "web" {
 
   # Specific to this environment
   environment = "staging"
-  accent      = "#F2A93B" # banner colour on the page
+  accent      = "#e6f23b" # banner colour on the page
 
   # Passed through from the inputs in variables.tf
   region            = var.region

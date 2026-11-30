@@ -71,7 +71,7 @@
    ```bash
    cd terraform/envs/staging && terraform state list; cd ../../..
    ```
-   **You should see:** `module.web.aws_instance.web[0]`, `module.web.aws_security_group.web`, `module.web.aws_key_pair.this`, `module.web.cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `staging/terraform.tfstate`. `make up` also saved a read-only copy to look at: open `state/terraform-staging.tfstate` (JSON). `make state ENV=staging` refreshes it.
+   **You should see:** `module.web.aws_instance.web[0]`, `module.web.aws_security_group.web`, `module.web.aws_key_pair.this`, `module.web.cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `staging/terraform.tfstate`. `make up` also saved a read-only copy to look at: open `state/terraform-staging.tfstate` (JSON). `make state ENV=staging` refreshes it. Don't confuse it with `terraform/envs/staging/.terraform/terraform.tfstate`: despite the name, that file only records where the state is (the S3 bucket, key and Region `make init` passed), not your resources. With a remote backend, Terraform keeps the real state only in S3; `terraform state pull` prints it.
 7. **Plan again.** Reality now matches the code.
    ```bash
    make plan ENV=staging
