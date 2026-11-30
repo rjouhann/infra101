@@ -136,6 +136,10 @@ rest.
   changes.
 - With a Cloudflare token, Terraform creates `<env>.demo.rjouhann.net`: an A record per instance, DNS only, TTL 60. It is not
   proxied: Cloudflare's proxy would connect from IPs the security group refuses.
+- **The name does not resolve right after a deploy?** `make down` deleted the record, and your Mac or router still
+  remembers "this name does not exist" (negative caching) for a few minutes. The server is fine: open the IP from
+  `hosts/<env>.env`, or check the record with `dig +short <env>.demo.rjouhann.net @1.1.1.1`. On macOS, clear the cache
+  with `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`; a router cache clears by itself.
 
 ## Settings
 

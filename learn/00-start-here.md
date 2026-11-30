@@ -114,6 +114,22 @@ Day 0 steps only plan or create empty infrastructure. Start with 01a.
     --query 'Images[].ImageId' --output text
   ```
 
+## If the page does not load
+
+1. **Try the IP.** `grep HOST_IP hosts/staging.env`, then open `http://<that IP>/`. If it works, the server is fine
+   and the problem is DNS (next point). If it does not, the server is not configured yet: Day 0 alone (`make up`)
+   serves nothing, run `make configure` or `make deploy`.
+2. **DNS right after a redeploy.** `make down` deleted the record, and your Mac or router still caches "this name does
+   not exist" for a few minutes, even once the record is back. Check the real record:
+   ```bash
+   dig +short staging.demo.rjouhann.net @1.1.1.1
+   ```
+   **You should see:** the same IP as in `hosts/staging.env`. Then clear the Mac's cache (it asks for your password):
+   ```bash
+   sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+   ```
+   If it still fails, your router holds the old answer: use the IP for a few minutes.
+
 ## Glossary
 
 | Term | Meaning |
