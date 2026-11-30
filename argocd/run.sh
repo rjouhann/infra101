@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Configure the instance of <env> with Argo CD: install k3s and Argo CD there, then tell Argo CD to deploy the
 # chart helm/hello from Git. Usage (from the repo root): ./argocd/run.sh staging
-#   ARGOCD_REPO=github (default)  Argo CD pulls https://github.com/rjouhann/infra101.git
+#   ARGOCD_REPO=github (default)  Argo CD pulls your fork, from the "origin" remote of this folder
+#                                 (set ARGOCD_REPO_URL to use another address)
 #   ARGOCD_REPO=local             Argo CD pulls a copy of this folder served inside the cluster (for testing
 #                                 before anything is pushed to GitHub). Re-run to publish your latest edits.
 set -euo pipefail
@@ -50,7 +51,20 @@ if [ "$ARGOCD_REPO" = local ]; then
   run kubectl apply -f argocd/git-server.yaml
   run kubectl -n argocd rollout status deploy/git-server --timeout=300s
 else
-  REPO_URL=https://github.com/rjouhann/infra101.git   # public clone; a private repo needs a deploy key (README)
+  # Public https address of your fork: from ARGOCD_REPO_URL, or from the "origin" remote.
+  # A private repo needs a deploy key (README).
+  REPO_URL="${ARGOCD_REPO_URL:-}"
+  if [ -z "$REPO_URL" ]; then
+    show "git remote get-url origin"
+    ORIGIN="$(git remote get-url origin 2>/dev/null || true)"
+    [ -n "$ORIGIN" ] || { echo "No git remote named origin. Clone your fork, or set ARGOCD_REPO_URL=https://github.com/<you>/infra101.git"; exit 1; }
+    case "$ORIGIN" in
+      git@github.com:*)          REPO_URL="https://github.com/${ORIGIN#git@github.com:}" ;;
+      ssh://git@github.com/*)    REPO_URL="https://github.com/${ORIGIN#ssh://git@github.com/}" ;;
+      *)                         REPO_URL="$ORIGIN" ;;   # already https
+    esac
+    REPO_URL="${REPO_URL%.git}.git"
+  fi
 fi
 
 # 6. The Application: "deploy the chart at <repo>/helm/hello into this cluster and keep it that way".

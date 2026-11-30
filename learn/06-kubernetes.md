@@ -139,7 +139,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
 - **Helm** packages that YAML as a **chart**. Installing it makes a **release**, and each change is a **revision** you can roll back. Helm **pushes** from your laptop.
 - **Argo CD** runs in the cluster and **pulls** from Git. That is **GitOps**: Git is the desired state and the audit trail, and `git revert` is the rollback.
 - **Self-heal** undid your `kubectl scale`: the cluster follows Git, not the last person who typed a command. **Prune** deletes what you removed from Git.
-- For GitHub mode, run `make deploy ENV=staging TOOL=argocd` with no variable. A private repo needs a read-only deploy key (see the [reference](../argocd/README.md)).
+- For GitHub mode, push your changes to your fork, then run `make deploy ENV=staging TOOL=argocd` with no `ARGOCD_REPO`. Argo CD reads the `origin` remote of your clone. A private repo needs a read-only deploy key and `ARGOCD_REPO_URL` (see the [reference](../argocd/README.md)).
 
 ## In real life
 - Real clusters have many machines (EKS, GKE, AKS) shared by many apps. A pipeline runs Helm, not a laptop.

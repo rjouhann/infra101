@@ -28,6 +28,8 @@ env:
 
 jobs:
   drift:
+    # Skip, do not fail, when AWS is not set up yet (unconfigured repos and fresh forks).
+    if: vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

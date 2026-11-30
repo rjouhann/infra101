@@ -15,11 +15,17 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
 
 ## One-time setup
 
-1. **Install the core tools.**
+1. **Fork the repo, then clone your fork.** On github.com/rjouhann/infra101 choose Fork, then clone your copy. Or run:
+   ```bash
+   gh repo fork rjouhann/infra101 --clone && cd infra101
+   ```
+   Why: you push your own changes, lab 08 needs pull requests, repo variables and secrets on a repo you own, and Argo CD in GitHub mode reads your fork.
+   GitHub turns Actions and scheduled workflows off in a new fork. Enable them in the fork's Actions tab when you reach lab 08. The workflows skip until `AWS_ROLE_ARN` is set.
+2. **Install the core tools.**
    ```bash
    brew install hashicorp/tap/terraform ansible awscli
    ```
-2. **Install the optional tools** when a step needs them.
+3. **Install the optional tools** when a step needs them.
    ```bash
    brew install opentofu                # step 01b
    brew install conftest opa            # step 02
@@ -28,16 +34,16 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    brew install actionlint              # step 08 (optional)
    brew install orbstack                # step 08 (OrbStack replaces Docker Desktop; then start it)
    ```
-3. **Get three things ready.**
+4. **Get three things ready.**
    - An AWS profile that can use EC2 in your Region (default eu-north-1, set `AWS_REGION` in `local.mk`). A new AWS account works well: you can sign in with Google, GitHub, Apple or Amazon, most new customers need no credit card, and the Free plan gives $100 in credits at sign-up plus up to $100 more for trying services (6 months or until they run out). See [aws.amazon.com/free](https://aws.amazon.com/free/) and the [Free plan docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html). Its Region comes from your address and cannot be changed: it is shown in AWS Settings, project overview.
-   - An S3 bucket for Terraform's state: you create it in step 5 (`make state-bucket`).
+   - An S3 bucket for Terraform's state: you create it in step 6 (`make state-bucket`).
    - (Optional) A Cloudflare token with Zone:Read and DNS:Edit on the zone. Terraform uses it to create the DNS name. Without it, leave `CLOUDFLARE_API_TOKEN` empty: there is no DNS name and every `http://staging.demo.rjouhann.net` below is the instance's IP instead (`make url` prints it).
-4. **Write your settings.** `local.mk` is git-ignored. `local.mk.example` explains each line.
+5. **Write your settings.** `local.mk` is git-ignored. `local.mk.example` explains each line.
    ```bash
    cp local.mk.example local.mk
    ```
    Set `AWS_PROFILE`, `AWS_REGION` (if yours is not eu-north-1) and, if you use DNS, `CLOUDFLARE_API_TOKEN`. `TF_STATE_BUCKET` comes next.
-5. **Create the state bucket (once).** It is private, versioned, and named `infra101-tfstate-<account id>`. Running it again is safe.
+6. **Create the state bucket (once).** It is private, versioned, and named `infra101-tfstate-<account id>`. Running it again is safe.
    ```bash
    make state-bucket
    ```
@@ -54,7 +60,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    </details>
 
    **You should see:** `Created bucket infra101-tfstate-...` and `Set TF_STATE_BUCKET=infra101-tfstate-... in local.mk`. Put that name in `local.mk`.
-6. **Initialize.** It connects each environment (`staging` and `prod`, one folder each under `terraform/envs/`) to your bucket.
+7. **Initialize.** It connects each environment (`staging` and `prod`, one folder each under `terraform/envs/`) to your bucket.
    ```bash
    make init
    ```
@@ -71,7 +77,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    **You should see:** `Terraform has been successfully initialized!` twice, once per environment.
 
 With Cloudflare, DNS names are `<env>.demo.rjouhann.net` (variable `domain` in `terraform/envs/staging/variables.tf`). For another domain, add
-`export TF_VAR_domain = example.com` to `local.mk`.
+`export TF_VAR_domain = example.com` to `local.mk`. A fork that uses Cloudflare must set its own `domain` this way.
 
 ## The path
 

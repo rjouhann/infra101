@@ -52,7 +52,8 @@ env:
 jobs:
   # ---------------------------------------------------------------- pull request: plan + policy + comment
   plan:
-    if: github.event_name == 'pull_request'
+    # Skip, do not fail, when AWS is not set up yet (unconfigured repos and fresh forks).
+    if: github.event_name == 'pull_request' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -144,7 +145,8 @@ jobs:
 
   # ---------------------------------------------------------------- manual: plan / apply / destroy
   run:
-    if: github.event_name == 'workflow_dispatch'
+    # Skip, do not fail, when AWS is not set up yet (unconfigured repos and fresh forks).
+    if: github.event_name == 'workflow_dispatch' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     # prod uses the GitHub environment "production": a required reviewer must approve before the job starts.
     environment: ${{ inputs.env == 'prod' && 'production' || '' }}

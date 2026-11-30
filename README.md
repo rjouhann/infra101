@@ -18,6 +18,14 @@ configures it.
 
 ## Quick start
 
+Fork the repo, then clone your fork. You push your own changes, lab 08 needs pull requests, repo variables and secrets on a repo you own, and Argo CD in GitHub mode reads your fork. On github.com/rjouhann/infra101 choose Fork, or run:
+
+```bash
+gh repo fork rjouhann/infra101 --clone && cd infra101
+```
+
+GitHub turns Actions and scheduled workflows off in a new fork. Enable them in the fork's Actions tab when you reach lab 08. The workflows skip until the repo variable `AWS_ROLE_ARN` is set.
+
 Install the tools once:
 
 ```bash
@@ -203,6 +211,7 @@ Run `make <target>` with variables after it.
 | `SECRETS` | `local` (token from `local.mk`) or `vault` | `local` |
 | `COUNT` | Servers, 1 to 3, `TOOL=ansible` only. Give the same `COUNT` to `plan` and `up`; `down` does not need it | `1` |
 | `ARGOCD_REPO` | `local` serves a snapshot of this folder to Argo CD instead of GitHub | unset (GitHub) |
+| `ARGOCD_REPO_URL` | Git address for Argo CD in GitHub mode | your `origin` remote |
 | `YES` | `1` skips the question in `image-clean` | unset |
 
 ## Clean up
