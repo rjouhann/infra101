@@ -78,14 +78,51 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    ```
    </details>
 
-   `ARGOCD_REPO=local` copies a snapshot of this folder to a tiny Git server in the cluster, so nothing is pushed to GitHub. Use it on every configure command.
    **You should see:** a table with `hello`, `Synced`, `Healthy`, then `Open http://<ip> (staging, argocd, repo: local)`.
-7. **Change the state in "Git".** Set `replicas: 2`, then:
+
+   **Where is "Git"?** Argo CD only reads from a Git repository. Normally that is GitHub, and you change the
+   desired state with a commit and a push. To keep this lab off GitHub, `ARGOCD_REPO=local` gives Argo CD its own
+   small Git server instead:
+
+   ```
+   your laptop                        the server (k3s)
+   ───────────                        ────────────────────────────────────────────────
+   this folder ──snapshot──ssh──>     /srv/git/repo.git ──> pod git-server ──> Argo CD
+   (one commit,                       (a bare repo on      (git daemon,        (reads helm/hello,
+    saved or not)                      the server's disk)   port 9418)          syncs the cluster)
+   ```
+
+   - **The snapshot.** `make` copies every file of this folder that Git would see, committed or not (git-ignored
+     files stay out). It makes a throwaway repo with one commit, "snapshot of the working folder", and replaces
+     `/srv/git/repo.git` on the server with it. Your own repo and its history are not touched.
+   - **The Git server.** `argocd/git-server.yaml` runs `git daemon` in a pod that reads `/srv/git`. A Service
+     names it `git://git-server.argocd.svc/repo.git` inside the cluster. Nothing outside the cluster reaches it.
+   - **The Application.** `argocd/run.sh` tells Argo CD: "deploy the chart in `helm/hello` from that repo, branch
+     `main`, with `values-staging.yaml`, and keep the cluster that way". Argo CD checks the repo every 3 minutes.
+     `make` also asks it to check now.
+
+   So in this lab, **saving a file and running `ARGOCD_REPO=local make configure` is the "commit and push"**. Use
+   `ARGOCD_REPO=local` on every Argo CD command: without it, `make` points Argo CD at GitHub.
+7. **Open the Argo CD UI.** Argo CD has a web UI. It is not published on the internet, so forward it to your
+   laptop. Leave this command running:
+   ```bash
+   kubectl -n argocd port-forward svc/argocd-server 8080:443
+   ```
+   In a second terminal, set `KUBECONFIG` again (step 6), then print the password (it stays in your terminal):
+   ```bash
+   kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+   ```
+   Open https://localhost:8080, accept the self-signed certificate warning, log in as `admin` with that password.
+   **You should see:** the app `hello`, `Healthy` and `Synced`. Click it: the tree shows the deployment, its
+   replica set, pod, service and ingress. Keep the page open for the next steps.
+8. **Change the state in "Git".** In `helm/hello/values-staging.yaml`, set `replicas: 2`, save, then:
    ```bash
    ARGOCD_REPO=local make configure ENV=staging TOOL=argocd
    kubectl get deploy hello
    ```
-   **You should see:** `hello   2/2` after a few seconds. You sent no command to the cluster: it pulled.
+   **You should see:** `hello   2/2` after a few seconds. In the UI, a second pod appears, and **History and
+   rollback** shows the new commit. You sent no command to the deployment: Argo CD read the new snapshot and changed
+   the cluster itself.
 
 ## Break it on purpose
 1. Change the cluster by hand, against Git.
@@ -94,6 +131,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    kubectl get deploy hello -w
    ```
    **You should see:** the count goes to 5, then self-heal brings it back to the value in Git. Stop with Ctrl-C.
+   In the UI, extra pods appear and are deleted within seconds.
 2. Put `replicas: 1` back and run `ARGOCD_REPO=local make configure ENV=staging TOOL=argocd`.
 
 ## What just happened
@@ -109,6 +147,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
 - Words to know: **chart**, **release**, **sync**, **self-heal**, **Application**.
 
 ## Clean up
+Stop the port-forward with Ctrl-C, then:
 ```bash
 unset KUBECONFIG
 make down ENV=staging TOOL=argocd
