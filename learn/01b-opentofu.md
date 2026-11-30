@@ -83,8 +83,8 @@ Run these while OpenTofu's staging is up (after step 4), before you clean up.
    ```bash
    make plan ENV=staging
    ```
-   **You should see:** `Error: Inconsistent dependency lock file` and `provider registry.terraform.io/hashicorp/aws:
-   required by this configuration but no version is selected`. The lock file and the providers now come from
+   **You should see:** an error that asks for `terraform init`, such as `Error: Inconsistent dependency lock file`
+   with `provider registry.terraform.io/hashicorp/aws: required by this configuration but no version is selected`. The lock file and the providers now come from
    OpenTofu's registry; Terraform refuses to guess. Nothing was touched. Keep going with `BIN=tofu`; the switch back
    (`make init`) comes after the clean up.
 
