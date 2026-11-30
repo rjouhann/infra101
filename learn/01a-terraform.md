@@ -33,7 +33,7 @@
    ```bash
    cd terraform && TF_WORKSPACE=staging terraform state list; cd ..
    ```
-   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `env/staging/`.
+   **You should see:** `aws_instance.web[0]`, `aws_security_group.web`, `aws_key_pair.this`, `cloudflare_dns_record.web[0]` and the generated key and files. The state file itself is in your S3 bucket under `env/staging/`. `make up` also saved a read-only copy to look at: open `state/terraform-staging.tfstate` (JSON). `make state ENV=staging` refreshes it.
 6. **Plan again.** Reality now matches the code.
    ```bash
    make plan ENV=staging

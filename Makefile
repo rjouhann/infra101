@@ -35,7 +35,7 @@ RUN = cd terraform && $(BIN)
 TF := cd terraform && TF_WORKSPACE=$(ENV) $(BIN)
 endif
 
-.PHONY: state-bucket init plan up configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
+.PHONY: state-bucket init plan up state configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
 # One-time: create this project's own state bucket (versioned, private, tagged). Safe to run again.
 # Default encryption (SSE-S3) is already on for every new bucket. Region eu-north-1.
 state-bucket:
@@ -56,6 +56,11 @@ plan:       ; $(TF) plan
 up:
 	@echo "Tool: $(TOOL) (changing the tool of an existing $(ENV) replaces its instance)"
 	$(TF) apply
+	@$(MAKE) --no-print-directory state
+# Read-only local copy of the remote state, to look at. Terraform never reads it; S3 stays the source of truth.
+# It holds the generated private key, so it is git-ignored and readable only by you.
+state:
+	@mkdir -p state && umask 077 && ($(TF) state pull) > state/.tmp && mv state/.tmp state/$(BIN)-$(ENV).tfstate && echo "State copied to state/$(BIN)-$(ENV).tfstate"
 configure:
 ifeq ($(TOOL),ansible)
 	cd ansible && ansible-playbook -i inventory/$(ENV).ini site.yml

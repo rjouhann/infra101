@@ -142,6 +142,9 @@ State is remote, in an S3 bucket you create once with `make state-bucket` (eu-no
 - Terraform: `env/<env>/terraform.tfstate`
 - OpenTofu (`BIN=tofu`): the same under `tofu-env/`, so the tools never share state.
 
+To look at it, `make up` also saves a read-only copy in `state/<bin>-<env>.tfstate` (git-ignored). `make state ENV=…`
+refreshes it at any time. Terraform never reads that copy: editing it changes nothing.
+
 A CI runner can stay in the default workspace and set `environment`, `deployment`, `ssh_public_key` and
 `write_local_files=false` instead (see `terraform/variables.tf`). The generated private key is also in the state
 (private, encrypted bucket): fine for a lab, not for real use.
