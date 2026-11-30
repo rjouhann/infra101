@@ -51,11 +51,29 @@
    ```bash
    make up ENV=staging BIN=tofu
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   # same exports as step 3
+   cd terraform/envs/staging
+   tofu apply
+   mkdir -p ../../../state   # the read-only copy `make up` saves
+   tofu state pull > ../../../state/tofu-staging.tfstate
+   ```
+   </details>
+
    **You should see:** `Apply complete! Resources: 9 added, 0 changed, 0 destroyed.`
 5. **Read the outputs.**
    ```bash
    make url ENV=staging BIN=tofu
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   cd terraform/envs/staging && tofu output -raw url
+   ```
+   </details>
+
    **You should see:** `http://staging.demo.rjouhann.net`. Port 80 does not answer yet: configuration is Day 1.
 6. **Compare the state locations.** Use your bucket name from `local.mk`.
    ```bash
@@ -86,6 +104,14 @@ Run these while OpenTofu's staging is up (after step 4), before you clean up.
    ```bash
    make plan ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   # no BIN, so make runs Terraform in the folder OpenTofu initialized
+   cd terraform/envs/staging && terraform plan
+   ```
+   </details>
+
    **You should see:** an error that asks for `terraform init`, such as `Error: Inconsistent dependency lock file`
    with `provider registry.terraform.io/hashicorp/aws: required by this configuration but no version is selected`. The lock file and the providers now come from
    OpenTofu's registry; Terraform refuses to guess. Nothing was touched. Keep going with `BIN=tofu`; the switch back
@@ -134,6 +160,20 @@ Links checked on 30 November 2026 (Terraform 1.17, OpenTofu 1.13).
 make down ENV=staging BIN=tofu
 make init            # switch back to Terraform for the next steps
 ```
+<details><summary>What make runs</summary>
+
+```bash
+export AWS_PROFILE=<your profile> AWS_REGION=eu-north-1
+export TF_VAR_region=$AWS_REGION TF_VAR_config_tool=ansible TF_VAR_instance_count=1
+export TF_VAR_dns_enabled=true   # false if you have no Cloudflare token; with true, export CLOUDFLARE_API_TOKEN too
+cd terraform/envs/staging && tofu destroy && cd ../../..
+for e in staging prod; do   # make init: back to Terraform, with its own state keys
+  (cd terraform/envs/$e && terraform init -upgrade -reconfigure -backend-config="bucket=$TF_STATE_BUCKET" \
+    -backend-config="region=$AWS_REGION")
+done
+```
+</details>
+
 Type `yes` when asked. **You should see:** `Destroy complete! Resources: 9 destroyed.`
 
 The state file stays in S3 (under `tofu/staging/`), now empty (`tofu state list` prints nothing), and the bucket keeps its earlier
