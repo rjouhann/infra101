@@ -26,7 +26,7 @@ brew install packer                                    # optional: TOOL=packer
 brew install conftest opa                              # optional: make policy
 brew install kubectl helm                              # optional: Helm and Argo CD clusters
 brew install opentofu                                  # optional: BIN=tofu
-brew install --cask docker                             # optional: local Vault
+brew install orbstack                                  # optional: local Vault
 ```
 
 You also need an AWS profile and a Cloudflare API token (see [Settings](#settings)). `make state-bucket` creates the
@@ -167,7 +167,7 @@ Run `make <target>` with variables after it.
 | `puppet-agent` | Install a systemd timer that re-runs `puppet apply` every 2 minutes (`TOOL=puppet`) |
 | `patch` | Ansible: apply security updates one server at a time, reboot only if needed |
 | `rotate-key` | Ansible: replace the SSH key on every server of `ENV`, removing the old one last |
-| `vault-up` | Start a local dev Vault in Docker and write the lab's secrets |
+| `vault-up` | Start a local dev Vault in OrbStack and write the lab's secrets |
 | `vault-down` | Stop Vault and forget everything |
 
 | Variable | Values | Default |

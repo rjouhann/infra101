@@ -6,7 +6,7 @@
 ## Before you start
 - The one-time setup in [00 Start here](00-start-here.md), and an AWS console login for the same account.
 - Part B steps 4 to 6 need the repository pushed to GitHub. Parts B 1 to 3 run locally.
-- Part C needs `brew install --cask docker` and Docker Desktop running.
+- Part C needs `brew install orbstack` and OrbStack running (it provides the `docker` command).
 - References: [docs/ci.md](../docs/ci.md), [vault/README.md](../vault/README.md).
 
 ## Part A. Drift
@@ -78,7 +78,7 @@ Terraform does not see inside the machine. If you delete the page on the server,
 
 ## Part C. Secrets with Vault
 
-1. **Start Vault.** It runs in Docker in dev mode, and the script writes the lab's secrets into it.
+1. **Start Vault.** It runs as a container in OrbStack, in dev mode, and the script writes the lab's secrets into it.
    ```bash
    make vault-up
    ```

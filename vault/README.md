@@ -18,7 +18,7 @@ A value read through a provider (the `vault_kv_secret_v2` data source) is writte
 
 ## Run it
 ```
-make vault-up                       # start Vault in Docker, write the two secrets
+make vault-up                       # start Vault in OrbStack, write the two secrets
 make plan ENV=prod SECRETS=vault    # token comes from Vault; output vault_message = "Hello from Vault"
 make plan ENV=prod                  # default: token from local.mk, no Vault needed
 make vault-down                     # stop and forget everything
