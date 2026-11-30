@@ -26,7 +26,7 @@ brew install packer                                    # optional: TOOL=packer
 brew install conftest opa                              # optional: make policy
 brew install kubectl helm                              # optional: Helm and Argo CD clusters
 brew install opentofu                                  # optional: BIN=tofu
-brew install orbstack                                  # optional: local Vault
+brew install orbstack                                  # optional: local Vault (OrbStack replaces Docker Desktop)
 ```
 
 You also need an AWS profile and a Cloudflare API token (see [Settings](#settings)). `make state-bucket` creates the

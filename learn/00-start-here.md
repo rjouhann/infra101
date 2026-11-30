@@ -26,7 +26,7 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    brew install packer                  # step 05
    brew install kubectl helm            # step 06
    brew install actionlint              # step 08 (optional)
-   brew install orbstack                # step 08 (then start OrbStack)
+   brew install orbstack                # step 08 (OrbStack replaces Docker Desktop; then start it)
    ```
 3. **Get three things ready.**
    - An AWS profile that can use EC2 in eu-north-1.
