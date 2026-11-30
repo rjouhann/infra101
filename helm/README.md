@@ -22,7 +22,7 @@ Plain Kubernetes YAML repeats itself: staging and prod differ by a number and a 
 
 ```bash
 make deploy ENV=staging TOOL=helm   # Terraform, then k3s, then helm upgrade --install
-export KUBECONFIG=helm/.kube/staging.yaml
+export KUBECONFIG=$PWD/helm/.kube/staging.yaml
 kubectl get pods,svc,ingress
 ```
 

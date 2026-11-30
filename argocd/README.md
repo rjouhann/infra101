@@ -17,7 +17,7 @@ An **Application** says: deploy the chart at `helm/hello` of this repo, with the
 ```bash
 make deploy ENV=staging TOOL=argocd                      # Argo CD pulls from GitHub
 ARGOCD_REPO=local make deploy ENV=staging TOOL=argocd    # for testing, see below
-export KUBECONFIG=argocd/.kube/staging.yaml
+export KUBECONFIG=$PWD/argocd/.kube/staging.yaml
 kubectl -n argocd get applications
 ```
 

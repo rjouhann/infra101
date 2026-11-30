@@ -14,7 +14,6 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
 1. **Deploy.** The script installs k3s, then the chart from your laptop.
    ```bash
    make deploy ENV=staging TOOL=helm
-   export KUBECONFIG=helm/.kube/staging.yaml
    ```
    <details><summary>What make runs</summary>
 
@@ -29,18 +28,30 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    </details>
 
    **You should see:** `STATUS: deployed` and `Release hello installed (1 replica(s), configured by helm).`
-2. **Look at what runs.**
+2. **Point kubectl at the cluster.** `kubectl` and `helm` run on your laptop, not on the server. They read the
+   cluster's address and credentials from a kubeconfig file. `make deploy` copied it from the server
+   (`/etc/rancher/k3s/k3s.yaml`) to `helm/.kube/staging.yaml`, but the `KUBECONFIG` it set ended with `make`.
+   Set it in your own terminal (each new terminal tab needs it again):
+   ```bash
+   export KUBECONFIG=$PWD/helm/.kube/staging.yaml
+   kubectl get nodes
+   ```
+   **You should see:** one node `ip-...` `Ready` `control-plane`. Without the export, `kubectl` uses
+   `~/.kube/config`: with OrbStack that is OrbStack's own local cluster (context `orbstack`), so you see its
+   resources or `No resources found`; with no file it fails with `connection refused` on `localhost:8080`. The
+   server's API answers on port 6443, open to your IP only.
+3. **Look at what runs.**
    ```bash
    kubectl get pods,svc,ingress
    ```
    **You should see:** one pod `hello-...` `1/1 Running`, a service and an ingress. `make url ENV=staging TOOL=helm` shows the page, footer `helm`.
-3. **Scale to three.** Set `replicas: 3` in `helm/hello/values-staging.yaml`, then:
+4. **Scale to three.** Set `replicas: 3` in `helm/hello/values-staging.yaml`, then:
    ```bash
    make configure ENV=staging TOOL=helm
    kubectl get pods
    ```
    **You should see:** three `hello-...` pods.
-4. **History and rollback.**
+5. **History and rollback.**
    ```bash
    helm history hello
    helm rollback hello 1
@@ -48,12 +59,12 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    **You should see:** two revisions, then `Rollback was a success! Happy Helming!`.
 
 ### Argo CD (pull)
-5. **Switch.** Set `replicas` back to 1, then:
+6. **Switch.** Set `replicas` back to 1, then:
    ```bash
    unset KUBECONFIG
    make down ENV=staging TOOL=helm
    ARGOCD_REPO=local make deploy ENV=staging TOOL=argocd
-   export KUBECONFIG=argocd/.kube/staging.yaml
+   export KUBECONFIG=$PWD/argocd/.kube/staging.yaml   # a new cluster, so a new kubeconfig
    ```
    <details><summary>What make runs</summary>
 
@@ -69,7 +80,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
 
    `ARGOCD_REPO=local` copies a snapshot of this folder to a tiny Git server in the cluster, so nothing is pushed to GitHub. Use it on every configure command.
    **You should see:** a table with `hello`, `Synced`, `Healthy`, then `Open http://<ip> (staging, argocd, repo: local)`.
-6. **Change the state in "Git".** Set `replicas: 2`, then:
+7. **Change the state in "Git".** Set `replicas: 2`, then:
    ```bash
    ARGOCD_REPO=local make configure ENV=staging TOOL=argocd
    kubectl get deploy hello
