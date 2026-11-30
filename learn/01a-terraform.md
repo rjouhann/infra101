@@ -106,6 +106,7 @@
 - State lives in a remote, locked, versioned bucket. Losing it is a serious incident.
 - Modules, one state per environment or team, and a private registry keep large estates manageable.
 - Terraform **workspaces** are another way to keep several states under one folder. They suit short-lived copies of the same stack (a test environment per branch), not long-lived staging and prod.
+- **The Ansible inventory.** Here Terraform writes `ansible/inventory/<env>.ini` (`local.inventory` and `local_file.inventory` in `terraform/modules/web/main.tf`) and prints it as the `inventory` output. Teams more often use a **dynamic inventory**: Ansible's [`amazon.aws.aws_ec2`](https://docs.ansible.com/ansible/latest/collections/amazon/aws/aws_ec2_inventory.html) plugin asks AWS for the servers by tag (`project`, `environment`) at each run, so Ansible does not depend on Terraform's files and also sees servers made by other tools. The static file keeps the Day 0 to Day 1 hand-off easy to read.
 - Words to know: **provider**, **state**, **module**, **plan**, **apply**.
 
 ## Clean up

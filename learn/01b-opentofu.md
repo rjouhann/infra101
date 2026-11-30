@@ -126,6 +126,7 @@ Links checked on 30 November 2026 (Terraform 1.17, OpenTofu 1.13).
 - Teams choose by licence, support and tooling. The code is nearly the same, so switching is a project, not a rewrite.
 - Many pipelines let a variable pick the binary, as `BIN` does here.
 - A team picks one tool. Switching is an explicit init and a state migration, which is what the lab mimics.
+- **The Ansible inventory.** Here Terraform writes `ansible/inventory/<env>.ini` (`local.inventory` and `local_file.inventory` in `terraform/modules/web/main.tf`) and prints it as the `inventory` output. Teams more often use a **dynamic inventory**: Ansible's [`amazon.aws.aws_ec2`](https://docs.ansible.com/ansible/latest/collections/amazon/aws/aws_ec2_inventory.html) plugin asks AWS for the servers by tag (`project`, `environment`) at each run, so Ansible does not depend on Terraform's files and also sees servers made by other tools. The static file keeps the Day 0 to Day 1 hand-off easy to read.
 - Words to know: **fork**, **BSL**, **MPL**, **state encryption**, **provider registry**.
 
 ## Clean up
