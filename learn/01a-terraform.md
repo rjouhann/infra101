@@ -78,7 +78,11 @@
    ```bash
    make plan ENV=staging
    ```
-   **You should see:** a small change, not a new server. Put the old value back.
+   **You should see:** `Plan: 2 to add, 0 to change, 2 to destroy.` The two are `local_file.host_env` and
+   `local_file.inventory`, marked `-/+ must be replaced`: files on your laptop, rewritten because their content
+   changed (the `local_file` resource cannot be edited in place). `aws_instance.web` is not in the list, so the
+   server stays. Read `# forces replacement` and `-/+` carefully in a plan: on a server it would mean a new one.
+   Put the old value back.
 2. Look at the second workspace: `prod` has its own state, so its plan is separate.
    ```bash
    make plan ENV=prod

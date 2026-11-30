@@ -95,7 +95,7 @@ locals {
       accent = "#F2A93B" # banner colour on the page
     }
     prod = {
-      accent = "#2CCB8F"
+      accent = "#2c51cb"
     }
   }
 
