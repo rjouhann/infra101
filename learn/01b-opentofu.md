@@ -69,11 +69,24 @@
    **You should see:** the lock file modified: its providers now come from `registry.opentofu.org`. `make init` (Terraform) writes them back, or run `git checkout terraform/.terraform.lock.hcl`.
 
 ## Break it on purpose
-1. Deploy with Terraform (`make init`, then `make up ENV=staging`), switch with `make init BIN=tofu`, then plan with OpenTofu. Plan only, never apply.
+Run these while OpenTofu's staging is up (after step 4), before you clean up.
+
+1. **Use a flag only OpenTofu has.** Change the `accent` of `staging` in `terraform/variables.tf` (as in 01a), then
+   plan without the two local files it touches:
    ```bash
-   make plan ENV=staging BIN=tofu
+   cd terraform && TF_WORKSPACE=staging tofu plan -exclude=local_file.host_env -exclude=local_file.inventory; cd ..
    ```
-   **You should see:** `Plan: 9 to add` for servers that already exist: OpenTofu has its own empty state. Applying would fail on the names that already exist. Switch back with `make init` and run `make down ENV=staging` to clean the Terraform copy.
+   **You should see:** `No changes`. `-exclude` skips resources; Terraform has only `-target`, the opposite. Try the
+   same with `terraform plan -exclude=...`: `Failed to parse command-line flags`. This is how the two tools drift
+   apart: same language, a few features on one side only. Put the old accent back.
+2. **Forget to switch.** Run Terraform in the folder OpenTofu initialized:
+   ```bash
+   make plan ENV=staging
+   ```
+   **You should see:** `Error: Inconsistent dependency lock file` and `provider registry.terraform.io/hashicorp/aws:
+   required by this configuration but no version is selected`. The lock file and the providers now come from
+   OpenTofu's registry; Terraform refuses to guess. Nothing was touched. Keep going with `BIN=tofu`; the switch back
+   (`make init`) comes after the clean up.
 
 ## Terraform vs OpenTofu: the main differences
 
