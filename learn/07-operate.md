@@ -33,6 +33,15 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
    ```bash
    make patch ENV=staging
    ```
+   <details><summary>What make runs</summary>
+
+   ```bash
+   cd ansible
+   ansible-playbook -i inventory/staging.ini patch.yml   # one server at a time: security updates, reboot if needed, page check
+   # every update, not only security ones: add -e patch_all=true
+   ```
+   </details>
+
    **You should see:** a line per server, such as
    `51.20.127.84: already up to date (security only), reboot not needed, page answers (HTTP 200)`
    and a recap with `failed=0`. A new server has nothing to patch. Run it again later and updates will show.
