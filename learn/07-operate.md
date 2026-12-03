@@ -72,7 +72,15 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
    sudo dnf reinstall -y glibc       # then: exit
    make patch ENV=staging
    ```
-   `needs-restarting -r` now says a reboot is needed. **You should see:** `reboot done` for that server only, while the other stays up. That is what `serial: 1` is for.
+   `needs-restarting -r` now says a reboot is needed. **You should see:** `reboot done` for that server only, while the other stays up.
+
+   This would happen even without `serial: 1`: only one server needs a reboot here. Without it, Ansible runs each
+   task on all servers at the same time (up to 5 by default). `serial: 1` matters in two other cases:
+   - **Every server needs a reboot**, for example after a new kernel. Without `serial`, they all reboot together and
+     the site is down for a minute or two. With `serial: 1`, server 1 patches, reboots and passes the page check
+     before server 2 starts, so one server always answers.
+   - **An update is bad.** Without `serial`, it breaks every server at once. With `serial: 1`, it breaks server 1,
+     that batch fails, and Ansible stops before it touches server 2.
 2. **Meet the catch of key rotation.** Rotation changed the servers, not Terraform.
    ```bash
    make plan ENV=staging COUNT=2
@@ -83,7 +91,7 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
 ## What just happened
 - **Scaling** is a number in the code. `instance_count` became `count`, so Terraform has `module.web.aws_instance.web[0]` and `[1]`. Changing `COUNT` adds or removes servers; the others stay.
 - **DNS round robin**: one A record per server, all with the same name. A resolver returns every address and a browser picks one. It is simple, but nothing checks that a server is healthy.
-- **Patching** is idempotent: install the updates, reboot only when `needs-restarting -r` says so. `serial: 1` keeps the other server answering.
+- **Patching** is idempotent: install the updates, reboot only when `needs-restarting -r` says so. `serial: 1` patches one server at a time, so the others keep answering and a bad update stops at the first server.
 - **Key rotation** is ordered so you cannot lock yourself out: add the new key, prove it logs in, then remove the old one. If any server fails the test, none loses its old key.
 - **Drift**: after rotation the servers have the new key, but Terraform believes the old one (in its state and the AWS key pair). The same happens whenever someone changes a managed thing by hand or with another tool.
 - **`make down` does not need `COUNT`.** Destroy removes everything in the state, so a forgotten `COUNT` cannot leave a server running.
