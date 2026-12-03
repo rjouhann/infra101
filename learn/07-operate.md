@@ -85,7 +85,7 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
    ```bash
    make plan ENV=staging COUNT=2
    ```
-   **You should see:** `local_sensitive_file.private_key[0] will be created`. Terraform still holds the old key in its state and would write it back to `keys/staging.pem` on the next `make up`. So the playbook keeps a copy as `keys/staging-rotated.pem`. After such an `up`, restore it with `cp terraform/keys/staging-rotated.pem terraform/keys/staging.pem`.
+   **You should see:** `local_sensitive_file.private_key[0] will be created`. Terraform still holds the old key in its state and would write it back to `keys/staging.pem` on the next `make up`. So the playbook keeps a copy as `keys/staging-rotated.pem`. After such an `up`, restore it with `cp terraform/keys/staging-rotated.pem terraform/keys/staging.pem`. How teams avoid this: see "One owner per key" under [In real life](#in-real-life).
 3. **Forget COUNT.** Run `make plan ENV=staging` (no `COUNT`). Terraform wants to destroy the second server, because the code now says one. `COUNT` is part of the description: give it to `plan` and `up` every time.
 
 ## What just happened
@@ -100,7 +100,18 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
 ## In real life
 - **Load balancers and Auto Scaling groups** replace DNS round robin. A load balancer checks health and sends traffic only to healthy servers. A scaling group adds, removes and replaces servers by itself.
 - Teams often **patch by replacing**: bake a new image (step [05](05-packer.md)), roll out new servers behind the load balancer, remove the old. Patching in place, as here, is common for long-lived servers.
-- **SSH keys are rarely baked into infrastructure.** Teams use AWS Systems Manager Session Manager or EC2 Instance Connect (short-lived access tied to a person), or fetch keys from a secrets manager. Then there is nothing in Terraform state to rotate.
+- **One owner per key.** The catch in "Break it on purpose" comes from two tools owning the same key: Terraform
+  made it, Ansible replaced it. Do not fix that by editing the state to match. Give each tool one job instead:
+  - **The key lives outside Terraform** (the usual choice). Make it with `ssh-keygen` or a secrets manager such as
+    Vault, and give Terraform only the public key (this module already takes `ssh_public_key`). To rotate: make a
+    new key, update the variable, and let Ansible put it on the running servers. The private key never enters
+    the state, where it is a secret stored in S3.
+  - **Terraform owns the key, Ansible distributes it.** `terraform apply -replace=module.web.tls_private_key.ssh`
+    makes the new key and key pair. AWS uses a key pair only at first boot, so Ansible then adds the new key to
+    the running servers and removes the old one. State and servers agree again.
+- **Often there is no SSH key at all.** Teams use AWS Systems Manager Session Manager or EC2 Instance Connect
+  (short-lived access tied to a person), or SSH certificates signed by Vault that expire on their own. Then there is
+  nothing to rotate.
 - Words to know: **rolling update** (one at a time, like `serial: 1`), **maintenance window**, **drift**, **break-glass access** (an emergency key kept sealed).
 - Patching and key changes usually sit inside a **change process**: ticket, approval, window and rollback plan, even when the playbook is this short.
 
