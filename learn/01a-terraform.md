@@ -102,7 +102,7 @@
 - `TOOL=ansible` (the default) only sets the server size here. Terraform creates the same server for every tool.
 
 ## In real life
-- Teams run `plan` on every pull request and `apply` after approval (see [08](08-drift-ci-secrets.md)).
+- Teams run `plan` on every pull request and `apply` after approval (see [docs/ci.md](../docs/ci.md)).
 - State lives in a remote, locked, versioned bucket. Losing it is a serious incident.
 - Modules, one state per environment or team, and a private registry keep large estates manageable.
 - Terraform **workspaces** are another way to keep several states under one folder. They suit short-lived copies of the same stack (a test environment per branch), not long-lived staging and prod.

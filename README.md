@@ -18,13 +18,13 @@ configures it.
 
 ## Quick start
 
-Fork the repo, then clone your fork. You push your own changes, lab 08 needs pull requests, repo variables and secrets on a repo you own, and Argo CD in GitHub mode reads your fork. On github.com/rjouhann/infra101 choose Fork, or run:
+Fork the repo, then clone your fork. You push your own changes, the optional CI setup needs pull requests, repo variables and secrets on a repo you own, and Argo CD in GitHub mode reads your fork. On github.com/rjouhann/infra101 choose Fork, or run:
 
 ```bash
 gh repo fork rjouhann/infra101 --clone && cd infra101
 ```
 
-GitHub turns Actions and scheduled workflows off in a new fork. Enable them in the fork's Actions tab when you reach lab 08. The workflows skip until the repo variable `AWS_ROLE_ARN` is set.
+GitHub turns Actions and scheduled workflows off in a new fork. Enable them in the fork's Actions tab if you set up CI ([docs/ci.md](docs/ci.md)). The workflows skip until the repo variable `AWS_ROLE_ARN` is set.
 
 Install the tools once:
 
@@ -75,7 +75,7 @@ Costs are for the instance only, while it runs.
 | 1 | [05 Packer](learn/05-packer.md) | Baked images, immutable servers | `make image` | t3.micro, small AMI |
 | 1 | [06 Kubernetes](learn/06-kubernetes.md) | Containers, Helm, GitOps | `make deploy ENV=staging TOOL=helm` | t3.small |
 | 2 | [07 Operate](learn/07-operate.md) | Patch, scale, rotate a key | `make patch`, `make rotate-key` | 2 x t3.micro |
-| 2 | [08 Drift, CI, secrets](learn/08-drift-ci-secrets.md) | Drift, plans in PRs, Vault | `make drift ENV=staging` | t3.micro |
+| 2 | [08 Drift and secrets](learn/08-drift-secrets.md) | Drift, Vault | `make drift ENV=staging` | t3.micro |
 
 Run `make down` with the same `ENV` and `TOOL` when you finish a step that creates a server. Tool references:
 [ansible](ansible/README.md), [puppet](puppet/README.md), [chef](chef/README.md), [packer](packer/README.md),

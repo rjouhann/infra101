@@ -135,4 +135,4 @@ rm -f terraform/keys/staging-rotated.pem   # the copy kept by the rotation
 3. It checks that each server is healthy and stops sending traffic to a broken one. Round robin keeps returning every address, dead ones included, until the DNS record changes.
 </details>
 
-Next: [08 Drift, CI, secrets](08-drift-ci-secrets.md).
+Next: [08 Drift and secrets](08-drift-secrets.md).

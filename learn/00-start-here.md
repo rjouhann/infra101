@@ -19,8 +19,8 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    ```bash
    gh repo fork rjouhann/infra101 --clone && cd infra101
    ```
-   Why: you push your own changes, lab 08 needs pull requests, repo variables and secrets on a repo you own, and Argo CD in GitHub mode reads your fork.
-   GitHub turns Actions and scheduled workflows off in a new fork. Enable them in the fork's Actions tab when you reach lab 08. The workflows skip until `AWS_ROLE_ARN` is set.
+   Why: you push your own changes, the optional CI setup needs pull requests, repo variables and secrets on a repo you own, and Argo CD in GitHub mode reads your fork.
+   GitHub turns Actions and scheduled workflows off in a new fork. Enable them in the fork's Actions tab if you set up CI ([docs/ci.md](../docs/ci.md)). The workflows skip until `AWS_ROLE_ARN` is set.
 2. **Install the core tools.**
    ```bash
    brew install hashicorp/tap/terraform ansible awscli
@@ -31,7 +31,6 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
    brew install conftest opa            # step 02
    brew install packer                  # step 05
    brew install kubectl helm            # step 06
-   brew install actionlint              # step 08 (optional)
    brew install orbstack                # step 08 (OrbStack replaces Docker Desktop; then start it)
    ```
 4. **Get three things ready.**
@@ -95,7 +94,7 @@ root. Small differences in output (times, IDs, IPs) are normal.
 | 1 | [05 Packer](05-packer.md) | Bake an image, replace servers | 15 min |
 | 1 | [06 Kubernetes](06-kubernetes.md) | Containers, Helm and GitOps with Argo CD | 45 min |
 | 2 | [07 Operate](07-operate.md) | Patch, scale, rotate a key | 25 min |
-| 2 | [08 Drift, CI, secrets](08-drift-ci-secrets.md) | Detect drift, review plans in CI, keep secrets in Vault | 30 min |
+| 2 | [08 Drift and secrets](08-drift-secrets.md) | Detect drift, keep secrets in Vault | 20 min |
 
 Day 0 steps only plan or create empty infrastructure. Start with 01a.
 

@@ -55,7 +55,7 @@
 - Nothing was created, so the check is free and fast.
 
 ## In real life
-- Teams run these checks on every pull request (step [08](08-drift-ci-secrets.md)) and block the merge on any deny.
+- Teams run these checks on every pull request (see [docs/ci.md](../docs/ci.md)) and block the merge on any deny.
 - Typical rules: allowed regions, instance sizes, required tags, no public storage, encryption on, no open SSH.
 - Sentinel and OPA are two policy languages. Some tools make policies mandatory per team, with an audit trail.
 - Exceptions go through a ticket: someone owns the rule and approves the exception.
