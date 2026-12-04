@@ -84,6 +84,20 @@ Run `make down` with the same `ENV` and `TOOL` when you finish a step that creat
 Terraform creates the infrastructure. The Day 1 tools decide what runs on it. Push tools (Ansible, Helm) reach out from
 your laptop. Pull tools (Puppet and Chef agents, Argo CD) fetch their own state. Packer bakes the image first.
 
+## Policy and audit
+
+`make policy` and `make audit` run the same rules (`policy/terraform.rego`) at two moments. Only the input differs.
+
+| | `make policy` | `make audit` |
+|---|---|---|
+| Question | Is my code allowed? | Is what runs allowed? |
+| Input | A plan: what Terraform would create from the code | The live state, read from AWS by a refresh-only plan that is never applied |
+| When | Before you deploy (Day 0, lab 02) | While the infrastructure runs (Day 2, lab 08) |
+| Needs a deploy | No | Yes. With nothing deployed, it passes and says so |
+| Catches | A bad change in the code, before it is live | A change made outside the code, for example a port opened in the AWS console |
+
+Each one misses what the other catches. With only `make policy`, a console change is never seen, because the code is still clean. With only `make audit`, a bad change in the code is seen only once it is live. They stay two targets because they run at different times: real teams check the plan on every pull request and audit the live account on a schedule.
+
 ## Real life vs this lab
 
 | This lab | Real teams |

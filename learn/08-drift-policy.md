@@ -142,12 +142,11 @@ In lab 02 the rules checked a plan, before anything existed. Here the same rules
    opa test policy/ -v
    ```
    **You should see:** `PASS: 23/23`.
-3. **Check the live infrastructure and the code.** The running key pair has no `owner` tag, and neither has the code.
+3. **Audit the live infrastructure.** The running key pair has no `owner` tag.
    ```bash
    make audit ENV=staging
-   make policy ENV=staging
    ```
-   **You should see:** twice `FAIL - ... module.web.aws_key_pair.this: missing the required tag "owner"`, the first from `.../state.json`, the second from `.../plan.json`, each with `7 tests, 6 passed, 0 warnings, 1 failure, 0 exceptions`. Both commands end with an error.
+   **You should see:** `FAIL - ... module.web.aws_key_pair.this: missing the required tag "owner"`, then `7 tests, 6 passed, 0 warnings, 1 failure, 0 exceptions`. The command ends with an error. `make policy ENV=staging` would fail the same way on the code, because it reads the same rule file (see [Policy and audit](../README.md#policy-and-audit)).
 4. **Fix the code, not the rule.** In `terraform/envs/staging/providers.tf`, add `owner = "me"` to `default_tags`, below `managed_by`. Then apply and audit again.
    ```bash
    make up ENV=staging
