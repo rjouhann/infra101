@@ -61,8 +61,3 @@ output "ssh" {
 output "ansible" {
   value = module.web.ansible
 }
-
-output "vault_message" {
-  description = "Message read from Vault (empty when use_vault is false)."
-  value       = module.web.vault_message
-}

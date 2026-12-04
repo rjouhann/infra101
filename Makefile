@@ -8,8 +8,6 @@ endif
 TOOL ?= ansible
 # BIN: terraform | tofu (OpenTofu, see docs/opentofu.md). Each has its own state key. Run `make init BIN=...` to switch.
 BIN ?= terraform
-# SECRETS: local (token from local.mk) | vault (token read from the dev Vault, see vault/README.md)
-SECRETS ?= local
 # AWS_REGION: the Region of your AWS account (default eu-north-1). Set it in local.mk if yours differs.
 AWS_REGION ?= eu-north-1
 -include local.mk
@@ -17,16 +15,8 @@ export AWS_PROFILE AWS_REGION
 export TF_VAR_region = $(AWS_REGION)
 export CLOUDFLARE_API_TOKEN
 
-# With SECRETS=vault the token comes from Vault. "override" makes it win over the value local.mk just set.
-ifeq ($(SECRETS),vault)
-VAULT_ADDR  := http://127.0.0.1:8200
-VAULT_TOKEN := dev-only-token
-export VAULT_ADDR VAULT_TOKEN
-override CLOUDFLARE_API_TOKEN := $(shell docker exec -e VAULT_ADDR=$(VAULT_ADDR) -e VAULT_TOKEN=$(VAULT_TOKEN) lab-vault vault kv get -field=api_token secret/lab/cloudflare 2>/dev/null)
-export TF_VAR_use_vault = true
-endif
 # Cloudflare is optional: with no token there is no DNS record and the lab is reached by the instance's IP.
-# Evaluated here, after local.mk and the Vault override above.
+# Evaluated here, after local.mk.
 export TF_VAR_dns_enabled = $(if $(CLOUDFLARE_API_TOKEN),true,false)
 export TF_VAR_config_tool = $(TOOL)
 # COUNT: how many servers (TOOL=ansible only). make down does not need it: destroy removes everything in the state.
@@ -43,10 +33,10 @@ TF := cd terraform/envs/$(ENV) && $(BIN)
 # Learning aid: every target prints the commands it runs (lines starting with "+").
 # SHOWENV prints the settings make passes to Terraform (never the token itself).
 # RUNFN defines `show` (print a command) and `run` (print it, then run it) for the recipes that are shell blocks.
-SHOWENV = echo "+ env: ENV=$(ENV) AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) TF_VAR_config_tool=$(TOOL) TF_VAR_instance_count=$(COUNT) TF_VAR_dns_enabled=$(if $(CLOUDFLARE_API_TOKEN),true,false) CLOUDFLARE_API_TOKEN=$(if $(CLOUDFLARE_API_TOKEN),<set>,<empty>)$(if $(filter vault,$(SECRETS)), TF_VAR_use_vault=true)"
+SHOWENV = echo "+ env: ENV=$(ENV) AWS_PROFILE=$(AWS_PROFILE) AWS_REGION=$(AWS_REGION) TF_VAR_config_tool=$(TOOL) TF_VAR_instance_count=$(COUNT) TF_VAR_dns_enabled=$(if $(CLOUDFLARE_API_TOKEN),true,false) CLOUDFLARE_API_TOKEN=$(if $(CLOUDFLARE_API_TOKEN),<set>,<empty>)"
 RUNFN = show() { printf '+ %s\n' "$$*" >&2; }; run() { show "$$@"; "$$@"; };
 
-.PHONY: state-bucket init plan up state configure deploy url ssh down policy vault-up vault-down drift image image-clean puppet-agent patch rotate-key
+.PHONY: state-bucket init plan up state configure deploy url ssh down policy audit drift image image-clean puppet-agent patch rotate-key
 # One-time: create this project's own state bucket (versioned, private, tagged). Safe to run again.
 # Default encryption (SSE-S3) is already on for every new bucket. In $(AWS_REGION).
 state-bucket:
@@ -101,6 +91,9 @@ down:
 policy:   # plan, then check it against policy/*.rego with conftest
 	@$(SHOWENV)
 	./policy/check.sh $(ENV)
+audit:    # refresh-only plan = the real, live state, then check it against policy/*.rego with conftest
+	@$(SHOWENV)
+	./policy/audit.sh $(ENV)
 drift:  # plan only: exit code 0 = no drift, 2 = the infrastructure differs from the code, 1 = error
 	@$(SHOWENV)
 	@$(RUNFN) show "$(TF) plan -detailed-exitcode -input=false -lock-timeout=5m   (output hidden, only the exit code is read)"; \
@@ -115,14 +108,6 @@ puppet-agent: ; ./puppet/agent.sh $(ENV)
 # Day 2 with Ansible (see learn/07-operate.md). Both run on every server of ENV.
 patch:      ; cd ansible && ansible-playbook -i inventory/$(ENV).ini patch.yml
 rotate-key: ; cd ansible && ansible-playbook -i inventory/$(ENV).ini rotate-ssh-key.yml -e lab_env=$(ENV)
-
-# Local Vault (dev mode, in memory): start, wait until it answers, then write the lab's secrets into it.
-vault-up:
-	docker compose -f vault/compose.yml up -d
-	@echo '+ until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status; do sleep 1; done'
-	@until docker exec -e VAULT_ADDR=http://127.0.0.1:8200 lab-vault vault status >/dev/null 2>&1; do sleep 1; done
-	./vault/seed.sh
-vault-down: ; docker compose -f vault/compose.yml down
 
 # Packer: bake the AMI used by TOOL=packer (see packer/README.md).
 image:

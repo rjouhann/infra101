@@ -37,7 +37,7 @@ Day 1: configure. You need a server from 01a (here `make deploy` creates a bigge
    kubectl get nodes
    ```
    **You should see:** one node `ip-...` `Ready` `control-plane`. Without the export, `kubectl` uses
-   `~/.kube/config`: with OrbStack that is OrbStack's own local cluster (context `orbstack`), so you see its
+   `~/.kube/config`: if you have a local cluster there (for example from Docker Desktop), you see its
    resources or `No resources found`; with no file it fails with `connection refused` on `localhost:8080`. The
    server's API answers on port 6443, open to your IP only.
 3. **Look at what runs.**

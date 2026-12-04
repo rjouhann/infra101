@@ -55,12 +55,6 @@ variable "allowed_cidrs" {
   default     = []
 }
 
-variable "use_vault" {
-  description = "Read secret/lab/page from Vault (make plan SECRETS=vault). false = no Vault needed."
-  type        = bool
-  default     = false
-}
-
 variable "instance_count" {
   description = "How many web servers. More than 1 needs config_tool = ansible. Max 3 to keep the lab cheap."
   type        = number

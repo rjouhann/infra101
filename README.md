@@ -10,7 +10,7 @@ configures it.
 
 - **Day 0, provision:** create the infrastructure (server, network rules, DNS, state). Terraform, OpenTofu, policy.
 - **Day 1, configure:** install and set up the app. Ansible, Puppet, Chef, Packer, Kubernetes (Helm, Argo CD).
-- **Day 2, operate:** keep it running: patch, scale, detect drift, manage secrets, run CI.
+- **Day 2, operate:** keep it running: patch, scale, detect drift, audit the live infrastructure, run CI.
 
 `make up` is Day 0, `make configure` is Day 1, `make deploy` runs both.
 
@@ -31,10 +31,9 @@ Install the tools once:
 ```bash
 brew install hashicorp/tap/terraform ansible awscli   # required
 brew install packer                                    # optional: TOOL=packer
-brew install conftest opa                              # optional: make policy
+brew install conftest opa                              # optional: make policy, make audit
 brew install kubectl helm                              # optional: Helm and Argo CD clusters
 brew install opentofu                                  # optional: BIN=tofu
-brew install orbstack                                  # optional: local Vault (OrbStack replaces Docker Desktop)
 ```
 
 You also need an AWS profile (see [Settings](#settings)); a Cloudflare API token is optional. `make state-bucket` creates the
@@ -75,11 +74,11 @@ Costs are for the instance only, while it runs.
 | 1 | [05 Packer](learn/05-packer.md) | Baked images, immutable servers | `make image` | t3.micro, small AMI |
 | 1 | [06 Kubernetes](learn/06-kubernetes.md) | Containers, Helm, GitOps | `make deploy ENV=staging TOOL=helm` | t3.small |
 | 2 | [07 Operate](learn/07-operate.md) | Patch, scale, rotate a key | `make patch`, `make rotate-key` | 2 x t3.micro |
-| 2 | [08 Drift and secrets](learn/08-drift-secrets.md) | Drift, Vault | `make drift ENV=staging` | t3.micro |
+| 2 | [08 Drift and policy](learn/08-drift-policy.md) | Drift, audit the live infrastructure with the policy rules | `make drift ENV=staging`, `make audit ENV=staging` | t3.micro |
 
 Run `make down` with the same `ENV` and `TOOL` when you finish a step that creates a server. Tool references:
 [ansible](ansible/README.md), [puppet](puppet/README.md), [chef](chef/README.md), [packer](packer/README.md),
-[helm](helm/README.md), [argocd](argocd/README.md), [policy](policy/README.md), [vault](vault/README.md),
+[helm](helm/README.md), [argocd](argocd/README.md), [policy](policy/README.md),
 [CI](docs/ci.md), [OpenTofu](docs/opentofu.md).
 
 Terraform creates the infrastructure. The Day 1 tools decide what runs on it. Push tools (Ansible, Helm) reach out from
@@ -93,7 +92,7 @@ your laptop. Pull tools (Puppet and Chef agents, Argo CD) fetch their own state.
 | One tool per instance | Chained tools: Packer bakes, Terraform provisions, Ansible or Helm finish |
 | Masterless Puppet and Chef, pushed by you | A server, with agents checking in every 30 minutes |
 | k3s, one node | Managed clusters: EKS, GKE, AKS |
-| Vault in dev mode, static secrets | HA Vault, dynamic short-lived secrets |
+| Secrets in `local.mk` and the CI settings | A secrets manager (Vault, AWS Secrets Manager) with short-lived credentials |
 | A plan in CI | Plan, approval, then apply, with a change ticket (ServiceNow, Jira) |
 | No monitoring | Metrics, logs, alerts, an on-call rota |
 | The first deploy only | Mostly day-2 work: patching, rotation, scaling, incidents |
@@ -162,7 +161,6 @@ optional Cloudflare token. The Makefile exports `AWS_PROFILE`, `AWS_REGION` and 
   sign-up plus up to $100 more for trying services, valid for 6 months or until the credits run out. The Region is set
   from your address and cannot be changed, so set `AWS_REGION` in `local.mk` to it (AWS Settings, project overview).
 - Cloudflare (optional): the token needs Zone:Read and DNS:Edit on the zone. Leave `CLOUDFLARE_API_TOKEN` empty to skip DNS: Terraform creates no record, and `make url` and the tools use the instance's public IP.
-- With `SECRETS=vault` the token comes from the local dev Vault (see [vault](vault/README.md)).
 
 ## State
 
@@ -194,21 +192,19 @@ Run `make <target>` with variables after it.
 | `ssh` | Open a shell on the instance, using `hosts/<env>.env` |
 | `down` | Destroy `ENV` |
 | `policy` | Plan, then check the plan against `policy/*.rego` with conftest |
+| `audit` | Refresh-only plan (nothing changes), then check the live state against `policy/*.rego` with conftest |
 | `drift` | Plan only: no drift, drift or error |
 | `image` | Bake the AMI used by `TOOL=packer` |
 | `image-clean` | Deregister every baked AMI and delete its snapshots (asks first) |
 | `puppet-agent` | Install a systemd timer that re-runs `puppet apply` every 2 minutes (`TOOL=puppet`) |
 | `patch` | Ansible: apply security updates one server at a time, reboot only if needed |
 | `rotate-key` | Ansible: replace the SSH key on every server of `ENV`, removing the old one last |
-| `vault-up` | Start a local dev Vault in OrbStack and write the lab's secrets |
-| `vault-down` | Stop Vault and forget everything |
 
 | Variable | Values | Default |
 |---|---|---|
 | `ENV` | `staging` or `prod` | `staging` |
 | `TOOL` | `ansible`, `puppet`, `chef`, `helm`, `argocd`, `packer` | `ansible` |
 | `BIN` | `terraform` or `tofu` | `terraform` |
-| `SECRETS` | `local` (token from `local.mk`) or `vault` | `local` |
 | `COUNT` | Servers, 1 to 3, `TOOL=ansible` only. Give the same `COUNT` to `plan` and `up`; `down` does not need it | `1` |
 | `ARGOCD_REPO` | `local` serves a snapshot of this folder to Argo CD instead of GitHub | unset (GitHub) |
 | `ARGOCD_REPO_URL` | Git address for Argo CD in GitHub mode | your `origin` remote |
@@ -223,7 +219,6 @@ make down ENV=staging TOOL=ansible    # use the TOOL you deployed with
 make down ENV=prod TOOL=ansible       # no COUNT needed: down removes every server in the state
 rm -f terraform/keys/<env>-rotated.pem   # after step 07, for the env you used
 make image-clean                      # baked AMIs and snapshots (small monthly cost)
-make vault-down                       # local Vault, if started
 ```
 
 `make down` empties the state in S3 but keeps the file and its earlier versions (the bucket is versioned). The local
@@ -240,5 +235,5 @@ t3.small (Helm, Argo CD) is not covered.
 | `terraform/` | `modules/web` (VPC lookup, security group, key pair, instance, Cloudflare record) and `envs/staging`, `envs/prod` (backend, providers, module call); writes `keys/<env>.pem`, `ansible/inventory/<env>.ini`, `hosts/<env>.env` |
 | `app/index.html` | The page, with a small snake game; reads `config.json` |
 | `ansible/`, `puppet/`, `chef/`, `packer/`, `helm/`, `argocd/` | One folder per tool, each with a README |
-| `policy/`, `vault/`, `docs/` | Rego rules, dev Vault, CI and OpenTofu notes plus `diagram.svg` |
+| `policy/`, `docs/` | Rego rules (plan and live state), CI and OpenTofu notes plus `diagram.svg` |
 | `lib/`, `hosts/` | Shared shell code; generated `<env>.env` files (git-ignored) |

@@ -9,6 +9,5 @@ terraform {
     tls        = { source = "hashicorp/tls", version = "~> 4.0" }
     local      = { source = "hashicorp/local", version = "~> 2.5" }
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.0" }
-    vault      = { source = "hashicorp/vault", version = "~> 4.8" }
   }
 }

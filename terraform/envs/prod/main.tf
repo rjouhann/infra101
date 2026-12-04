@@ -15,7 +15,6 @@ module "web" {
   ssh_public_key    = var.ssh_public_key
   write_local_files = var.write_local_files
   allowed_cidrs     = var.allowed_cidrs
-  use_vault         = var.use_vault
   instance_count    = var.instance_count
   config_tool       = var.config_tool
 

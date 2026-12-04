@@ -75,7 +75,7 @@ git diff --stat terraform/modules/web/variables.tf policy/terraform.rego
 
 <details><summary>Answers</summary>
 
-1. The plan shows what will exist, so a violation is stopped before it is created.
+1. The plan shows what will exist, so a violation is stopped before it is created. Lab [08](08-drift-policy.md) runs the same rules on the live infrastructure, to catch a rule broken by hand later.
 2. Deny fails the check and stops the change. Warn prints and the check still passes.
 3. The same people who review other code: the rule is a file in Git.
 </details>

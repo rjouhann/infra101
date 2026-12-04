@@ -103,14 +103,14 @@ Day 0 provisions, Day 1 configures, Day 2 operates: keeping the server running.
 - **One owner per key.** The catch in "Break it on purpose" comes from two tools owning the same key: Terraform
   made it, Ansible replaced it. Do not fix that by editing the state to match. Give each tool one job instead:
   - **The key lives outside Terraform** (the usual choice). Make it with `ssh-keygen` or a secrets manager such as
-    Vault, and give Terraform only the public key (this module already takes `ssh_public_key`). To rotate: make a
+    AWS Secrets Manager, and give Terraform only the public key (this module already takes `ssh_public_key`). To rotate: make a
     new key, update the variable, and let Ansible put it on the running servers. The private key never enters
     the state, where it is a secret stored in S3.
   - **Terraform owns the key, Ansible distributes it.** `terraform apply -replace=module.web.tls_private_key.ssh`
     makes the new key and key pair. AWS uses a key pair only at first boot, so Ansible then adds the new key to
     the running servers and removes the old one. State and servers agree again.
 - **Often there is no SSH key at all.** Teams use AWS Systems Manager Session Manager or EC2 Instance Connect
-  (short-lived access tied to a person), or SSH certificates signed by Vault that expire on their own. Then there is
+  (short-lived access tied to a person), or SSH certificates from a certificate authority that expire on their own. Then there is
   nothing to rotate.
 - Words to know: **rolling update** (one at a time, like `serial: 1`), **maintenance window**, **drift**, **break-glass access** (an emergency key kept sealed).
 - Patching and key changes usually sit inside a **change process**: ticket, approval, window and rollback plan, even when the playbook is this short.
@@ -135,4 +135,4 @@ rm -f terraform/keys/staging-rotated.pem   # the copy kept by the rotation
 3. It checks that each server is healthy and stops sending traffic to a broken one. Round robin keeps returning every address, dead ones included, until the DNS record changes.
 </details>
 
-Next: [08 Drift and secrets](08-drift-secrets.md).
+Next: [08 Drift and policy](08-drift-policy.md).

@@ -43,25 +43,6 @@ variable "allowed_cidrs" {
   default     = []
 }
 
-variable "use_vault" {
-  description = "Read secret/lab/page from Vault (make plan SECRETS=vault). false = no Vault needed."
-  type        = bool
-  default     = false
-}
-
-variable "vault_address" {
-  description = "Vault address. The default is the local dev server."
-  type        = string
-  default     = "http://127.0.0.1:8200"
-}
-
-variable "vault_token" {
-  description = "Vault token. The default is the dev server's fixed token, not a real secret."
-  type        = string
-  default     = "dev-only-token"
-  sensitive   = true
-}
-
 variable "instance_count" {
   description = "How many web servers. More than 1 needs config_tool = ansible. Max 3 to keep the lab cheap."
   type        = number

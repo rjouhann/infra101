@@ -8,7 +8,7 @@ You deploy one small web page on AWS and then operate it. Each step teaches one 
 |---|---|---|---|
 | Day 0 | **Provision** | Create the infrastructure: server, network rules, DNS, state | Terraform, OpenTofu, policy |
 | Day 1 | **Configure** | Install and set up the app on it | Ansible, Puppet, Chef, Packer, Kubernetes |
-| Day 2 | **Operate** | Keep it running: patch, scale, detect drift, manage secrets, run CI | Ansible, Terraform, CI, Vault |
+| Day 2 | **Operate** | Keep it running: patch, scale, detect drift, audit the live infrastructure, run CI | Ansible, Terraform, CI, policy |
 
 Why the split matters: each day has a different job, different tools and a different owner. Mixing them makes both
 code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` is Day 1. `make deploy` runs both.
@@ -28,10 +28,9 @@ code and mistakes harder to see. Here, `make up` is Day 0 and `make configure` i
 3. **Install the optional tools** when a step needs them.
    ```bash
    brew install opentofu                # step 01b
-   brew install conftest opa            # step 02
+   brew install conftest opa            # steps 02 and 08
    brew install packer                  # step 05
    brew install kubectl helm            # step 06
-   brew install orbstack                # step 08 (OrbStack replaces Docker Desktop; then start it)
    ```
 4. **Get three things ready.**
    - An AWS profile that can use EC2 in your Region (default eu-north-1, set `AWS_REGION` in `local.mk`). A new AWS account works well: you can sign in with Google, GitHub, Apple or Amazon, most new customers need no credit card, and the Free plan gives $100 in credits at sign-up plus up to $100 more for trying services (6 months or until they run out). See [aws.amazon.com/free](https://aws.amazon.com/free/) and the [Free plan docs](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html). Its Region comes from your address and cannot be changed: it is shown in AWS Settings, project overview.
@@ -94,7 +93,7 @@ root. Small differences in output (times, IDs, IPs) are normal.
 | 1 | [05 Packer](05-packer.md) | Bake an image, replace servers | 15 min |
 | 1 | [06 Kubernetes](06-kubernetes.md) | Containers, Helm and GitOps with Argo CD | 45 min |
 | 2 | [07 Operate](07-operate.md) | Patch, scale, rotate a key | 25 min |
-| 2 | [08 Drift and secrets](08-drift-secrets.md) | Detect drift, keep secrets in Vault | 20 min |
+| 2 | [08 Drift and policy](08-drift-policy.md) | Detect drift, audit the live infrastructure with the policy rules | 20 min |
 
 Day 0 steps only plan or create empty infrastructure. Start with 01a.
 
