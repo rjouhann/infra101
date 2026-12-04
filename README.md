@@ -14,7 +14,7 @@ configures it.
 
 `make up` is Day 0, `make configure` is Day 1, `make deploy` runs both.
 
-![How the lab works: make runs Terraform, which is checked by a conftest policy, keeps its state in S3, creates the EC2 instance and the Cloudflare record, then a configuration tool (Ansible, Puppet, Chef, Helm, Argo CD or a Packer image) sets up the instance; GitHub Actions runs plans and drift checks](docs/diagram.svg)
+![How the lab works: make runs Terraform, which is checked by a conftest policy, keeps its state in S3, creates the EC2 instance and the Cloudflare record, then a configuration tool (Ansible, Puppet, Chef, Helm, Argo CD or a Packer image) sets up the instance; on Day 2, make drift and make audit check the live infrastructure](docs/diagram.svg)
 
 ## Quick start
 

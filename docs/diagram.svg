@@ -40,9 +40,9 @@
     <text x="535" y="286" font-size="11">&lt;env&gt;.demo.rjouhann.net</text>
     <text x="725" y="157" font-weight="600">Browser</text>
     <text x="725" y="174" font-size="11">HTTP, port 80</text>
-    <text x="102" y="289" font-weight="600" font-size="12">CI / drift</text>
-    <text x="102" y="305" font-size="11">GitHub Actions: plan on PRs,</text>
-    <text x="102" y="320" font-size="11">daily drift check</text>
+    <text x="102" y="289" font-weight="600" font-size="12">Day 2 checks</text>
+    <text x="102" y="305" font-size="11" font-family="ui-monospace, Menlo, monospace">make drift</text>
+    <text x="102" y="320" font-size="11" font-family="ui-monospace, Menlo, monospace">make audit</text>
   </g>
 
   <!-- arrows -->
@@ -57,7 +57,7 @@
     <path d="M395 225 L448 172"/>
     <path d="M668 160 L622 160"/>
     <path d="M700 185 C690 240 660 268 622 272" stroke-dasharray="4 3"/>
-    <path d="M50 266 L50 187" stroke-dasharray="4 3"/>
+    <path d="M50 187 L50 266" stroke-dasharray="4 3"/>
   </g>
 
   <!-- arrow labels -->
